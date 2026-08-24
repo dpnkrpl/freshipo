@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/sync-ipo",
+      "schedule": "*/15 4-11 * * 1-5"
+    }
+  ]
+}
