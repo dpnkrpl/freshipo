@@ -1,22 +1,20 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import {
+  Flame,
+  LayoutDashboard,
+  ShieldCheck,
+  TrendingUp,
+  BarChart3,
+  Calendar,
+  Sparkles,
+} from 'lucide-react';
 import Link from 'next/link';
-import { Flame, TrendingUp, Activity, ShieldCheck, Sparkles, BarChart2, LayoutDashboard } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'FreshIPO — Live Indian Mainboard & SME IPO Intelligence Tracker',
+  title: 'FreshIPO — Live IPO Grey Market Premium & Gantt Calendar',
   description:
-    'Real-time automated Indian Mainboard and SME IPO analytics featuring live IPOWatch GMP scraping, Gantt timelines, subscription multiples, and SEBI multi-PAN allotment calculator.',
-  keywords: [
-    'IPO Tracker India',
-    'IPO GMP Today',
-    'IPOWatch GMP Live',
-    'Mainboard IPO GMP',
-    'SME IPO listing',
-    'SEBI Retail Allotment Calculator',
-    'Live Subscription Multiples',
-    'FreshIPO',
-  ],
+    'Real-time Indian Mainboard and SME IPO intelligence, live GMP tracker, SEBI Multi-PAN allotment probability simulator, and subscription bids.',
 };
 
 export default function RootLayout({
@@ -26,67 +24,61 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-white">
-        {/* Top Market Indices Ticker Bar */}
-        <div className="bg-slate-900 text-slate-300 text-xs font-mono py-2 px-4 overflow-x-auto whitespace-nowrap scrollbar-none flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <Activity className="w-3.5 h-3.5" />
-              NIFTY 50: <strong className="text-white font-bold">24,820.50</strong> (+0.45%)
-            </span>
-            <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              SENSEX: <strong className="text-white font-bold">81,086.20</strong> (+0.38%)
-            </span>
-            <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
-              BSE SME INDEX: <strong className="text-white font-bold">104,210.15</strong> (+1.12%)
-            </span>
-          </div>
-
-          <div className="hidden md:flex items-center gap-4 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              Live Scraper: <strong className="text-emerald-400">IPOWatch Live</strong>
-            </span>
-            <span>Update Frequency: <strong className="text-cyan-400">Realtime Ingestion</strong></span>
+      <body className="min-h-screen bg-slate-50 text-slate-900 flex flex-col antialiased selection:bg-cyan-500 selection:text-white">
+        {/* Top Market Bar */}
+        <div className="bg-slate-900 text-slate-200 border-b border-slate-800 text-xs font-mono py-1 px-4 sm:px-8">
+          <div className="max-w-7xl mx-auto flex items-center justify-between overflow-x-auto gap-4 scrollbar-none">
+            <div className="flex items-center gap-4 shrink-0">
+              <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                PRIMARY MARKET LIVE
+              </span>
+              <span className="text-slate-400">|</span>
+              <span className="text-slate-300">NIFTY 50: <strong className="text-emerald-400">24,823.15 (+0.42%)</strong></span>
+              <span className="text-slate-300">SENSEX: <strong className="text-emerald-400">81,086.21 (+0.38%)</strong></span>
+              <span className="text-slate-300">BSE SME INDEX: <strong className="text-emerald-400">98,410.50 (+1.15%)</strong></span>
+            </div>
+            <div className="text-slate-400 hidden md:flex items-center gap-2 shrink-0">
+              <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold border border-slate-700 text-[10px]">
+                Vercel Free: 1x Daily Auto Sync
+              </span>
+              <span>• On-Demand Refresh Enabled</span>
+            </div>
           </div>
         </div>
 
-        {/* Main Header with Navigation */}
-        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200 shadow-sm px-4 md:px-8 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-teal-600 to-emerald-600 p-0.5 shadow-md shadow-cyan-500/20 group-hover:scale-105 transition duration-200">
-                <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
-                  <Flame className="w-5 h-5 text-orange-500 animate-pulse" />
-                </div>
+        {/* Global Navigation Header (Fresh Light Mode) */}
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-8">
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-sm group-hover:scale-105 transition transform">
+                <Flame className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-extrabold tracking-tight text-slate-900 group-hover:text-cyan-700 transition">
-                    Fresh<span className="text-cyan-600">IPO</span>
-                  </h1>
-                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
-                    Live GMP
+                <h1 className="text-lg font-black tracking-tight text-slate-900 flex items-center gap-1">
+                  Fresh<span className="text-cyan-600">IPO</span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
+                    v2.0
                   </span>
-                </div>
-                <p className="text-[11px] text-slate-500 font-medium hidden sm:block">
-                  Live IPO GMP Tracker & Allotment Simulator
+                </h1>
+                <p className="text-[10px] font-mono text-slate-500 font-medium">
+                  Live GMP & Allotment Simulator
                 </p>
               </div>
             </Link>
 
-            {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+            {/* Navigation Tabs */}
+            <nav className="hidden md:flex items-center gap-1 text-xs font-mono p-1 bg-slate-100/90 rounded-xl border border-slate-200/60">
               <Link
                 href="/"
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-cyan-700 hover:bg-white transition"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-cyan-700 hover:bg-white transition font-bold"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-cyan-600" />
-                <span>Dashboard</span>
+                <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                <span>Gantt Calendar</span>
               </Link>
               <Link
                 href="/gmp"
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold hover:text-orange-600 transition"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-orange-600 hover:bg-white transition font-bold"
               >
                 <Flame className="w-3.5 h-3.5 text-orange-500" />
                 <span>Live GMP</span>
@@ -95,8 +87,15 @@ export default function RootLayout({
                 </span>
               </Link>
               <Link
+                href="/analytics"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-white transition font-bold"
+              >
+                <BarChart3 className="w-3.5 h-3.5 text-purple-600" />
+                <span>Market Stats</span>
+              </Link>
+              <Link
                 href="/#calculator"
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-emerald-700 hover:bg-white transition"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-emerald-700 hover:bg-white transition font-bold"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Multi-PAN Calculator</span>
@@ -104,21 +103,20 @@ export default function RootLayout({
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Quick Mobile Navigation */}
+          <div className="flex md:hidden items-center gap-2 text-xs font-mono">
             <Link
               href="/gmp"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition shadow-sm"
+              className="p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200"
             >
-              <Flame className="w-3.5 h-3.5 text-orange-600" />
-              <span className="hidden sm:inline">Main & SME</span> GMP
+              <Flame className="w-4 h-4" />
             </Link>
-            <a
-              href="/#calculator"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow transition"
+            <Link
+              href="/analytics"
+              className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200"
             >
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>Odds Calc</span>
-            </a>
+              <BarChart3 className="w-4 h-4" />
+            </Link>
           </div>
         </header>
 
@@ -137,7 +135,9 @@ export default function RootLayout({
             <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
               <span>Data source: Live ipowatch.in ingestion</span>
               <span>•</span>
-              <Link href="/gmp" className="text-cyan-600 hover:underline font-semibold">Live GMP</Link>
+              <Link href="/gmp" className="text-orange-600 hover:underline font-semibold">Live GMP</Link>
+              <span>•</span>
+              <Link href="/analytics" className="text-purple-600 hover:underline font-semibold">Market Stats</Link>
               <span>•</span>
               <Link href="/#calculator" className="text-emerald-600 hover:underline font-semibold">SEBI Odds Calculator</Link>
             </div>

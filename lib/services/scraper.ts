@@ -564,12 +564,13 @@ const FALLBACK_SME_GMP: IPOWatchGMPItem[] = [
  * Scraper for Live Market GMP page
  * Extracts Mainboard (Table 1) and SME (Table 2) data
  */
-export async function scrapeIPOWatchGMP(): Promise<GMPResponseData> {
+export async function scrapeIPOWatchGMP(forceSync = false): Promise<GMPResponseData> {
   try {
-    const res = await fetch(IPOWATCH_GMP_URL, {
-      headers: DEFAULT_HEADERS,
-      next: { revalidate: 300 }, // 5 minutes cache
-    });
+    const fetchOptions: RequestInit = forceSync
+      ? { headers: DEFAULT_HEADERS, cache: 'no-store' }
+      : { headers: DEFAULT_HEADERS, next: { revalidate: 300 } };
+
+    const res = await fetch(IPOWATCH_GMP_URL, fetchOptions);
 
     if (!res.ok) {
       throw new Error(`Failed to fetch live market data: ${res.status}`);

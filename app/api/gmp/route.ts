@@ -7,8 +7,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<GMPRespons
   const category = searchParams.get('category')?.toUpperCase() || 'ALL'; // ALL | MAINBOARD | SME
   const status = searchParams.get('status')?.toLowerCase() || 'all'; // all | open | upcoming | closed | listed
   const search = searchParams.get('search')?.trim().toLowerCase() || '';
+  const forceSync = searchParams.get('forceSync') === 'true';
 
-  const gmpData = await scrapeIPOWatchGMP();
+  const gmpData = await scrapeIPOWatchGMP(forceSync);
 
   let mainboard = gmpData.mainboard;
   let sme = gmpData.sme;
@@ -57,7 +58,11 @@ export async function GET(request: NextRequest): Promise<NextResponse<GMPRespons
 
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('Cache-Control', 's-maxage=600, stale-while-revalidate=60');
+  if (forceSync) {
+    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  } else {
+    response.headers.set('Cache-Control', 's-maxage=600, stale-while-revalidate=60');
+  }
 
   return response;
 }

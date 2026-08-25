@@ -7,25 +7,22 @@ import { IPOCard } from '@/components/ipo/IPOCard';
 import { IPODetailModal } from '@/components/ipo/IPODetailModal';
 import { AllotmentCalculator } from '@/components/calculator/AllotmentCalculator';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
-import { GanttTimeline } from '@/components/timeline/GanttTimeline';
+import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
 import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
   Search,
   Flame,
-  TrendingUp,
   LayoutGrid,
   ListFilter,
   RefreshCw,
   AlertTriangle,
-  Sparkles,
   BarChart3,
-  Calendar,
   Building,
   Briefcase,
   Layers,
   ArrowRight,
-  SlidersHorizontal,
+  TrendingUp,
 } from 'lucide-react';
 
 export default function Dashboard() {
@@ -41,7 +38,6 @@ export default function Dashboard() {
   const [viewMode, setViewMode] = useState<'gantt' | 'table' | 'grid'>('gantt');
 
   const [selectedDetailIpo, setSelectedDetailIpo] = useState<IPO | null>(null);
-  const [calculatorIpoId, setCalculatorIpoId] = useState<string>('');
 
   // Fetch IPO Data from API route handler (live crawled source of truth)
   const fetchIpoData = async (forceSync = false) => {
@@ -55,7 +51,9 @@ export default function Dashboard() {
         setIpos(json.data);
         setIsLiveSync(json.isLiveSync);
         setSyncNotice(json.notice || null);
-        setLastSyncedAt(json.lastSyncedAt);
+        if (json.lastSyncedAt) {
+          setLastSyncedAt(json.lastSyncedAt);
+        }
       }
     } catch {
       // Keep existing state or fallback gracefully
@@ -106,42 +104,6 @@ export default function Dashboard() {
     });
   }, [ipos, selectedCategory, selectedStatus, searchQuery]);
 
-  // Key KPI stats
-  const stats = useMemo<{
-    totalCount: number;
-    activeCount: number;
-    upcomingCount: number;
-    maxGmpGain: string;
-    maxGmpName: string;
-    avgGmpGain: string;
-  }>(() => {
-    const activeCount = ipos.filter((i) => i.status === 'ONGOING').length;
-    const upcomingCount = ipos.filter((i) => i.status === 'UPCOMING').length;
-
-    let maxGmpVal = 0;
-    let maxGmpName = '';
-    let totalGmpGainSum = 0;
-
-    for (const item of ipos) {
-      totalGmpGainSum += item.gmp.percentage;
-      if (item.gmp.percentage > maxGmpVal) {
-        maxGmpVal = item.gmp.percentage;
-        maxGmpName = item.name;
-      }
-    }
-
-    const avgGmpGain = ipos.length > 0 ? (totalGmpGainSum / ipos.length).toFixed(1) : '0';
-
-    return {
-      totalCount: ipos.length,
-      activeCount,
-      upcomingCount,
-      maxGmpGain: maxGmpVal > 0 ? maxGmpVal.toFixed(0) : '0',
-      maxGmpName,
-      avgGmpGain,
-    };
-  }, [ipos]);
-
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Hero Banner with Calendar Highlights */}
@@ -159,17 +121,33 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 z-10 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 z-10 shrink-0">
           <Link
             href="/gmp"
-            className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-xs hover:brightness-110 transition shadow-md cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-xs hover:brightness-110 transition shadow-md cursor-pointer"
           >
             <Flame className="w-4 h-4 text-white" />
-            <span>View Full GMP Rates</span>
+            <span>Live GMP</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+
+          <Link
+            href="/analytics"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 cursor-pointer"
+          >
+            <BarChart3 className="w-4 h-4 text-purple-300" />
+            <span>Market Stats</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
+
+      {/* On-Demand Data Refresh Banner (Urges user to fetch live data due to 1x daily cron limit) */}
+      <OnDemandRefreshBanner
+        onRefresh={() => fetchIpoData(true)}
+        loading={loading}
+        lastSyncedAt={lastSyncedAt}
+      />
 
       {/* Live Market Notice Banner (if fallback active) */}
       {!isLiveSync && syncNotice && (
@@ -194,65 +172,6 @@ export default function Dashboard() {
           </button>
         </div>
       )}
-
-      {/* KPI Overview Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-sm hover:shadow-md transition flex items-center justify-between">
-          <div>
-            <span className="text-xs text-slate-500 uppercase font-mono font-bold tracking-wider block mb-1">
-              Open (Bidding Now)
-            </span>
-            <span className="text-2xl font-black font-mono text-emerald-600">
-              {stats.activeCount} Active
-            </span>
-          </div>
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700">
-            <Flame className="w-6 h-6 animate-pulse" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-sm hover:shadow-md transition flex items-center justify-between">
-          <div>
-            <span className="text-xs text-slate-500 uppercase font-mono font-bold tracking-wider block mb-1">
-              Upcoming Scheduled
-            </span>
-            <span className="text-2xl font-black font-mono text-cyan-700">
-              {stats.upcomingCount} Issues
-            </span>
-          </div>
-          <div className="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-cyan-700">
-            <Calendar className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-sm hover:shadow-md transition flex items-center justify-between">
-          <div>
-            <span className="text-xs text-slate-500 uppercase font-mono font-bold tracking-wider block mb-1">
-              Avg Expected Gain
-            </span>
-            <span className="text-2xl font-black font-mono text-purple-700">
-              +{stats.avgGmpGain}%
-            </span>
-          </div>
-          <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-purple-700">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-sm hover:shadow-md transition flex items-center justify-between">
-          <div>
-            <span className="text-xs text-slate-500 uppercase font-mono font-bold tracking-wider block mb-1">
-              Highest GMP In Calendar
-            </span>
-            <span className="text-2xl font-black font-mono text-orange-600">
-              +{stats.maxGmpGain}%
-            </span>
-          </div>
-          <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-orange-600">
-            <Sparkles className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
 
       {/* Interactive Controls & View Switcher Bar */}
       <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
@@ -410,8 +329,7 @@ export default function Dashboard() {
         <IPOCalendarGantt
           ipos={filteredIpos}
           onSelectIpo={(ipo) => setSelectedDetailIpo(ipo)}
-          onCalculateOdds={(ipo) => {
-            setCalculatorIpoId(ipo.id);
+          onCalculateOdds={() => {
             document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
           }}
         />
@@ -491,23 +409,12 @@ export default function Dashboard() {
                     </td>
 
                     <td className="py-4 px-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => setSelectedDetailIpo(ipo)}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition text-[11px] font-bold cursor-pointer border border-slate-200"
-                        >
-                          Details
-                        </button>
-                        <button
-                          onClick={() => {
-                            setCalculatorIpoId(ipo.id);
-                            document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
-                          }}
-                          className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition text-[11px] font-bold cursor-pointer"
-                        >
-                          Odds
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => setSelectedDetailIpo(ipo)}
+                        className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition text-[11px] font-bold cursor-pointer border border-slate-200"
+                      >
+                        Details
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -523,10 +430,6 @@ export default function Dashboard() {
               key={ipo.id}
               ipo={ipo}
               onSelect={(selected) => setSelectedDetailIpo(selected)}
-              onCalculateOdds={(selected) => {
-                setCalculatorIpoId(selected.id);
-                document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
-              }}
             />
           ))}
         </div>
@@ -535,7 +438,7 @@ export default function Dashboard() {
       {/* SEBI Multi-PAN Allotment Calculator Section */}
       <section id="calculator" className="pt-4">
         <AllotmentCalculator
-          initialIpoId={calculatorIpoId || ipos[0]?.id}
+          initialIpoId={ipos[0]?.id}
           availableIpos={ipos}
         />
       </section>

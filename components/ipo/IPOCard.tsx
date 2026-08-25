@@ -97,24 +97,14 @@ export const IPOCard: React.FC<IPOCardProps> = ({ ipo, onSelect, onCalculateOdds
       </div>
 
       {/* Action Buttons */}
-      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
         <button
           onClick={() => onSelect(ipo)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition border border-slate-200 cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition border border-slate-200 cursor-pointer"
         >
-          <span>View Details</span>
+          <span>View Details & Timeline</span>
           <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
         </button>
-
-        {onCalculateOdds && (
-          <button
-            onClick={() => onCalculateOdds(ipo)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Calc Odds</span>
-          </button>
-        )}
       </div>
     </div>
   );

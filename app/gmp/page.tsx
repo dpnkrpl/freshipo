@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { IPOWatchGMPItem, GMPResponseData } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
+import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
 import Link from 'next/link';
 import {
   Flame,
@@ -42,10 +43,11 @@ export default function GMPPage() {
   const [sortBy, setSortBy] = useState<'gain_desc' | 'gmp_desc' | 'status' | 'name'>('gain_desc');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
-  const fetchGMPData = async () => {
+  const fetchGMPData = async (forceSync = false) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/gmp');
+      const url = `/api/gmp${forceSync ? '?forceSync=true' : ''}`;
+      const res = await fetch(url);
       const json: GMPResponseData = await res.json();
       if (json.success) {
         setData({
@@ -196,7 +198,7 @@ export default function GMPPage() {
             </div>
 
             <button
-              onClick={fetchGMPData}
+              onClick={() => fetchGMPData(true)}
               disabled={loading}
               className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white text-orange-950 font-bold text-xs hover:bg-orange-50 transition shadow-md cursor-pointer disabled:opacity-75"
             >
@@ -206,6 +208,13 @@ export default function GMPPage() {
           </div>
         </div>
       </div>
+
+      {/* On-Demand Data Refresh Banner (Urges user to fetch live rates due to 1x daily cron limit) */}
+      <OnDemandRefreshBanner
+        onRefresh={() => fetchGMPData(true)}
+        loading={loading}
+        lastSyncedAt={lastSyncedAt}
+      />
 
       {/* Notice Banner (if fallback active) */}
       {notice && (
@@ -220,7 +229,7 @@ export default function GMPPage() {
             </div>
           </div>
           <button
-            onClick={fetchGMPData}
+            onClick={() => fetchGMPData(true)}
             className="px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold font-mono transition"
           >
             Retry
@@ -525,20 +534,13 @@ export default function GMPPage() {
                 </div>
               </div>
 
-              {/* Action buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <Link
-                  href={`/#calculator`}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition"
-                >
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Calc Odds</span>
-                </Link>
+              {/* Action button */}
+              <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
                 <Link
                   href="/"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
                 >
-                  <span>Overview</span>
+                  <span>View Gantt Calendar</span>
                   <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
                 </Link>
               </div>
@@ -649,11 +651,10 @@ export default function GMPPage() {
                     {/* Action */}
                     <td className="py-4 px-4 text-right">
                       <Link
-                        href="/#calculator"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] transition shadow-xs"
+                        href="/"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition shadow-xs"
                       >
-                        <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Odds</span>
+                        <span>Calendar</span>
                       </Link>
                     </td>
                   </tr>
