@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
+import { FloatingDisclaimer } from '@/components/common/FloatingDisclaimer';
 
 export const metadata: Metadata = {
   title: 'FreshIPO — Live IPO Grey Market Premium & Gantt Calendar',
@@ -144,10 +145,13 @@ export default function RootLayout({
               <span>•</span>
               <Link href="/analytics" className="text-purple-600 hover:underline font-semibold">Market Stats</Link>
               <span>•</span>
-              <Link href="/#calculator" className="text-emerald-600 hover:underline font-semibold">SEBI Odds Calculator</Link>
+              <Link href="/probability" className="text-emerald-600 hover:underline font-semibold">Probability Simulator</Link>
             </div>
           </div>
         </footer>
+
+        {/* Global Floating Disclaimer & Compliance Notice */}
+        <FloatingDisclaimer />
       </body>
     </html>
   );
