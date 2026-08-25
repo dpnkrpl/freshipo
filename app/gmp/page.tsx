@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { IPOWatchGMPItem, GMPResponseData, DataSource } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
-import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
-import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import Link from 'next/link';
 import {
   Flame,
@@ -178,7 +176,7 @@ export default function GMPPage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold font-mono tracking-wide border border-white/30">
               <span className="w-2 h-2 rounded-full bg-white animate-ping"></span>
-              <span>LIVE INVESTORGAIN.COM CRAWLER PIPELINE</span>
+              <span>LIVE PRIMARY MARKET CRAWLER PIPELINE</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white flex items-center gap-3">
               Live IPO Grey Market Premium (GMP)
@@ -215,13 +213,6 @@ export default function GMPPage() {
           </div>
         </div>
       </div>
-
-      {/* On-Demand Data Refresh Banner (Urges user to fetch live rates due to 1x daily cron limit) */}
-      <OnDemandRefreshBanner
-        onRefresh={() => fetchGMPData(true)}
-        loading={loading}
-        lastSyncedAt={lastSyncedAt}
-      />
 
       {/* Notice Banner (if fallback active) */}
       {notice && (
@@ -430,12 +421,6 @@ export default function GMPPage() {
                 <LayoutGrid className="w-4 h-4" />
               </button>
             </div>
-
-            <DataSourceSelector
-              value={dataSource}
-              onChange={handleSourceChange}
-              compact
-            />
           </div>
         </div>
 
@@ -462,7 +447,7 @@ export default function GMPPage() {
       {loading ? (
         <div className="p-16 text-center bg-white border border-slate-200 rounded-3xl shadow-sm">
           <RefreshCw className="w-10 h-10 text-orange-500 animate-spin mx-auto mb-3" />
-          <p className="text-sm font-mono font-bold text-slate-700">Crawling InvestorGain.com live grey market premiums...</p>
+          <p className="text-sm font-mono font-bold text-slate-700">Crawling live grey market premiums...</p>
           <p className="text-xs text-slate-400 mt-1">Extracting Mainboard & SME rate tables...</p>
         </div>
       ) : displayedItems.length === 0 ? (

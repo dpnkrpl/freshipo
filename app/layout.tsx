@@ -26,7 +26,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 flex flex-col antialiased selection:bg-cyan-500 selection:text-white">
         {/* Top Market Bar */}
-        <div className="bg-slate-900 text-slate-200 border-b border-slate-800 text-xs font-mono py-1 px-4 sm:px-8">
+        {/* <div className="bg-slate-900 text-slate-200 border-b border-slate-800 text-xs font-mono py-1 px-4 sm:px-8">
           <div className="max-w-7xl mx-auto flex items-center justify-between overflow-x-auto gap-4 scrollbar-none">
             <div className="flex items-center gap-4 shrink-0">
               <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
@@ -38,50 +38,41 @@ export default function RootLayout({
               <span className="text-slate-300">SENSEX: <strong className="text-emerald-400">81,086.21 (+0.38%)</strong></span>
               <span className="text-slate-300">BSE SME INDEX: <strong className="text-emerald-400">98,410.50 (+1.15%)</strong></span>
             </div>
-            <div className="text-slate-400 hidden md:flex items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-800 text-[10px]">
-                Default Source: InvestorGain.com
-              </span>
-              <span>• Multi-Source Enabled</span>
-            </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Global Navigation Header (Fresh Light Mode) */}
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-sm group-hover:scale-105 transition transform">
-                <Flame className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-lg font-black tracking-tight text-slate-900 flex items-center gap-1">
-                  Fresh<span className="text-cyan-600">IPO</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
-                    v2.0
-                  </span>
-                </h1>
-                <p className="text-[10px] font-mono text-slate-500 font-medium">
-                  Live GMP & Allotment Simulator
-                </p>
-              </div>
-            </Link>
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-sm group-hover:scale-105 transition transform">
+              <Flame className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-black tracking-tight text-slate-900 flex items-center gap-1">
+                Fresh<span className="text-cyan-600">IPO</span>
+              </h1>
+              <p className="text-[10px] font-mono text-slate-500 font-medium">
+                Live GMP & Allotment Simulator
+              </p>
+            </div>
+          </Link>
 
-            {/* Navigation Tabs */}
+          {/* Navigation Tabs - Right Aligned */}
+          <div className="flex items-center gap-3">
             <nav className="hidden md:flex items-center gap-1 text-xs font-mono p-1 bg-slate-100/90 rounded-xl border border-slate-200/60">
               <Link
                 href="/"
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-cyan-700 hover:bg-white transition font-bold"
               >
                 <Calendar className="w-3.5 h-3.5 text-cyan-600" />
-                <span>Gantt Calendar</span>
+                <span>Calendar</span>
               </Link>
               <Link
                 href="/gmp"
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-orange-600 hover:bg-white transition font-bold"
               >
                 <Flame className="w-3.5 h-3.5 text-orange-500" />
-                <span>Live GMP</span>
+                <span>GMP</span>
                 <span className="px-1.5 py-0.2 text-[9px] rounded-full bg-orange-100 text-orange-700 font-bold border border-orange-200">
                   HOT
                 </span>
@@ -91,32 +82,48 @@ export default function RootLayout({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-white transition font-bold"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-purple-600" />
-                <span>Market Stats</span>
+                <span>Stats</span>
               </Link>
               <Link
-                href="/#calculator"
+                href="/probability"
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-slate-700 hover:text-emerald-700 hover:bg-white transition font-bold"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Multi-PAN Calculator</span>
+                <span>Probability</span>
               </Link>
             </nav>
-          </div>
 
-          {/* Quick Mobile Navigation */}
-          <div className="flex md:hidden items-center gap-2 text-xs font-mono">
-            <Link
-              href="/gmp"
-              className="p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200"
-            >
-              <Flame className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/analytics"
-              className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200"
-            >
-              <BarChart3 className="w-4 h-4" />
-            </Link>
+            {/* Quick Mobile Navigation */}
+            <div className="flex md:hidden items-center gap-2 text-xs font-mono">
+              <Link
+                href="/"
+                className="p-2 rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-200"
+                title="Calendar"
+              >
+                <Calendar className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/gmp"
+                className="p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200"
+                title="GMP"
+              >
+                <Flame className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/analytics"
+                className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200"
+                title="Stats"
+              >
+                <BarChart3 className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/probability"
+                className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
+                title="Probability"
+              >
+                <TrendingUp className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -133,8 +140,6 @@ export default function RootLayout({
               <span className="font-semibold text-slate-700">FreshIPO — Real-time Indian Primary Market Analytics</span>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-              <span>Data source: InvestorGain.com live data ingestion</span>
-              <span>•</span>
               <Link href="/gmp" className="text-orange-600 hover:underline font-semibold">Live GMP</Link>
               <span>•</span>
               <Link href="/analytics" className="text-purple-600 hover:underline font-semibold">Market Stats</Link>

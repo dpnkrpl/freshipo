@@ -141,41 +141,61 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
   };
 
   const getStatusInfo = (status: IPO['status'], openDate: string, closeDate: string) => {
-    if (status === 'ONGOING') {
+    // Current IST time (UTC+5:30)
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const istDate = new Date(utc + 5.5 * 3600000);
+    const istDateStr = `${istDate.getFullYear()}-${String(istDate.getMonth() + 1).padStart(2, '0')}-${String(istDate.getDate()).padStart(2, '0')}`;
+    const isPast5pmIST = istDate.getHours() >= 17;
+
+    // Check if bidding ended today after 5:00 PM IST or past close date
+    const isClosingToday = closeDate === istDateStr;
+    const isClosedDueTo5pm = isClosingToday && isPast5pmIST;
+    const isPastClose = closeDate && closeDate < istDateStr;
+
+    if (isClosedDueTo5pm || isPastClose || status === 'CLOSED') {
+      return {
+        label: isClosedDueTo5pm ? 'CLOSED (5 PM IST)' : 'CLOSED',
+        bgGradient: 'bg-gradient-to-r from-slate-400 to-slate-500',
+        borderColor: 'border-slate-300',
+        textColor: 'text-white',
+        pulse: false,
+        closedReason: isClosedDueTo5pm ? 'Bidding closed at 5:00 PM IST today' : 'Bidding closed',
+      };
+    }
+
+    if (status === 'ONGOING' || (openDate && closeDate && istDateStr >= openDate && istDateStr <= closeDate)) {
       return {
         label: 'OPEN FOR BIDDING',
         bgGradient: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500',
         borderColor: 'border-emerald-300',
         textColor: 'text-white',
         pulse: true,
+        closedReason: null,
       };
     }
-    if (status === 'UPCOMING') {
+
+    if (status === 'UPCOMING' || (openDate && istDateStr < openDate)) {
       return {
         label: 'UPCOMING ISSUE',
         bgGradient: 'bg-gradient-to-r from-cyan-600 to-blue-600',
         borderColor: 'border-cyan-300',
         textColor: 'text-white',
         pulse: false,
+        closedReason: null,
       };
     }
-    if (status === 'CLOSED') {
-      return {
-        label: 'CLOSED',
-        bgGradient: 'bg-gradient-to-r from-amber-600 to-orange-600',
-        borderColor: 'border-amber-300',
-        textColor: 'text-white',
-        pulse: false,
-      };
-    }
+
     return {
       label: 'LISTED',
       bgGradient: 'bg-gradient-to-r from-slate-400 to-slate-500',
       borderColor: 'border-slate-300',
       textColor: 'text-white',
       pulse: false,
+      closedReason: 'Listed on exchange',
     };
   };
+
 
   const formatDateLabel = (dStr: string) => {
     try {
@@ -197,13 +217,13 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
           <div>
             <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               IPO Bidding Calendar (Open to Close Dates)
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+              {/* <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                 Gantt Timeline
-              </span>
+              </span> */}
             </h3>
-            <p className="text-xs text-slate-500 font-medium">
+            {/* <p className="text-xs text-slate-500 font-medium">
               At a glance live schedule of bidding window duration for all Indian Mainboard & SME IPOs
-            </p>
+            </p> */}
           </div>
         </div>
 
@@ -242,13 +262,12 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
               {calendarDays.map((day, idx) => (
                 <div
                   key={day.dateStr}
-                  className={`flex-1 py-2 text-center border-r border-slate-200/60 flex flex-col items-center justify-center min-w-[36px] ${
-                    day.isToday
-                      ? 'bg-emerald-50/90 text-emerald-900 font-bold'
-                      : day.isWeekend
+                  className={`flex-1 py-2 text-center border-r border-slate-200/60 flex flex-col items-center justify-center min-w-[36px] ${day.isToday
+                    ? 'bg-emerald-50/90 text-emerald-900 font-bold'
+                    : day.isWeekend
                       ? 'bg-slate-200/40 text-slate-400'
                       : 'text-slate-600'
-                  }`}
+                    }`}
                 >
                   <span className="text-[9px] uppercase tracking-wider font-semibold opacity-75">
                     {day.dayName}
@@ -279,9 +298,8 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                   key={ipo.id}
                   onMouseEnter={() => setHoveredIpoId(ipo.id)}
                   onMouseLeave={() => setHoveredIpoId(null)}
-                  className={`flex items-center transition-colors group ${
-                    isHovered ? 'bg-slate-50' : 'hover:bg-slate-50/60'
-                  }`}
+                  className={`flex items-center transition-colors group ${isHovered ? 'bg-slate-50' : 'hover:bg-slate-50/60'
+                    }`}
                 >
                   {/* Left Column: IPO Summary */}
                   <div className="w-72 shrink-0 p-3 border-r border-slate-200 flex flex-col justify-center gap-1 font-mono text-xs">
@@ -294,11 +312,10 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                         {ipo.name}
                       </button>
                       <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0 border ${
-                          ipo.category === 'MAINBOARD'
-                            ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
-                            : 'bg-orange-50 text-orange-800 border-orange-200'
-                        }`}
+                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0 border ${ipo.category === 'MAINBOARD'
+                          ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
+                          : 'bg-orange-50 text-orange-800 border-orange-200'
+                          }`}
                       >
                         {ipo.category}
                       </span>
@@ -324,13 +341,12 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                       {calendarDays.map((day) => (
                         <div
                           key={day.dateStr}
-                          className={`flex-1 border-r border-slate-100 ${
-                            day.isToday
-                              ? 'bg-emerald-50/30'
-                              : day.isWeekend
+                          className={`flex-1 border-r border-slate-100 ${day.isToday
+                            ? 'bg-emerald-50/30'
+                            : day.isWeekend
                               ? 'bg-slate-100/30'
                               : ''
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -339,10 +355,9 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                     {calendarDays.some((d) => d.isToday) && (
                       <div
                         style={{
-                          left: `${
-                            (calendarDays.findIndex((d) => d.isToday) / totalDays) * 100 +
+                          left: `${(calendarDays.findIndex((d) => d.isToday) / totalDays) * 100 +
                             (0.5 / totalDays) * 100
-                          }%`,
+                            }%`,
                         }}
                         className="absolute top-0 bottom-0 w-[2px] bg-emerald-500 z-10 pointer-events-none flex flex-col items-center"
                       >
@@ -365,16 +380,16 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                         {statusStyle.pulse && (
                           <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
                         )}
-                        <span className="truncate">{ipo.symbol}</span>
+                        {/* <span className="truncate">{ipo.symbol}</span> */}
                       </div>
 
                       <div className="flex items-center gap-2 text-[11px] font-semibold shrink-0 ml-1">
                         <span className="hidden sm:inline opacity-95">
                           {formatDateLabel(ipo.dates.openDate)} → {formatDateLabel(ipo.dates.closeDate)}
                         </span>
-                        <span className="bg-black/25 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold">
+                        {/* <span className="bg-black/25 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold">
                           +{ipo.gmp.percentage.toFixed(0)}%
-                        </span>
+                        </span> */}
                       </div>
 
                       {/* Tooltip on Hover */}
@@ -382,20 +397,19 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
                         <div className="absolute -top-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white rounded-2xl p-3 shadow-2xl z-50 whitespace-nowrap text-left border border-slate-700 pointer-events-auto">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-bold text-sm text-cyan-300">{ipo.name}</span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">
+                            {/* <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">
                               {ipo.category}
-                            </span>
+                            </span> */}
                           </div>
                           <div className="text-[11px] text-slate-300 space-y-0.5 font-mono">
                             <p>
-                              🗓️ <strong>Bidding Window:</strong> {ipo.dates.openDate} to {ipo.dates.closeDate}
-                            </p>
-                            <p>
                               💰 <strong>Price Band:</strong> ₹{ipo.priceBand.min} - ₹{ipo.priceBand.max} | <strong>Lot:</strong> {ipo.lotSize}
                             </p>
-                            <p>
-                              🔥 <strong>GMP:</strong> +₹{ipo.gmp.value} ({ipo.gmp.percentage.toFixed(1)}%) | <strong>Est. Listing:</strong> ₹{ipo.gmp.estimatedListingPrice}
-                            </p>
+                            {statusStyle.closedReason && (
+                              <p className="text-amber-400 font-bold">
+                                ⏰ {statusStyle.closedReason}
+                              </p>
+                            )}
                           </div>
                         </div>
                       )}

@@ -5,14 +5,11 @@ import { IPO, CacheApiResponse, DataSource } from '@/types/ipo';
 import { IPOCalendarGantt } from '@/components/timeline/IPOCalendarGantt';
 import { IPOCard } from '@/components/ipo/IPOCard';
 import { IPODetailModal } from '@/components/ipo/IPODetailModal';
-import { AllotmentCalculator } from '@/components/calculator/AllotmentCalculator';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
-import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
-import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Calendar as CalendarIcon,
-  Search,
   Flame,
   LayoutGrid,
   ListFilter,
@@ -24,6 +21,7 @@ import {
   Layers,
   ArrowRight,
   TrendingUp,
+  Filter,
 } from 'lucide-react';
 
 export default function Dashboard() {
@@ -149,13 +147,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* On-Demand Data Refresh Banner (Urges user to fetch live data due to 1x daily cron limit) */}
-      <OnDemandRefreshBanner
-        onRefresh={() => fetchIpoData(true)}
-        loading={loading}
-        lastSyncedAt={lastSyncedAt}
-      />
-
       {/* Live Market Notice Banner (if fallback active) */}
       {!isLiveSync && syncNotice && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between text-xs text-amber-900 shadow-sm">
@@ -181,13 +172,13 @@ export default function Dashboard() {
       )}
 
       {/* Interactive Controls & View Switcher Bar */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Main Category Tabs */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Left: Main Category Tabs */}
           <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs font-mono">
             <button
               onClick={() => setSelectedCategory('ALL')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
                 selectedCategory === 'ALL'
                   ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -202,7 +193,7 @@ export default function Dashboard() {
 
             <button
               onClick={() => setSelectedCategory('MAINBOARD')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
                 selectedCategory === 'MAINBOARD'
                   ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -217,7 +208,7 @@ export default function Dashboard() {
 
             <button
               onClick={() => setSelectedCategory('SME')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
                 selectedCategory === 'SME'
                   ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -231,20 +222,27 @@ export default function Dashboard() {
             </button>
           </div>
 
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              placeholder="Search company name, symbol, dates..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
-            />
-          </div>
+          {/* Right Group: Status Filter Dropdown + View Switcher + Refresh Button */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Status Dropdown Menu in same horizontal space */}
+            <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs font-mono">
+              <span className="text-[10px] uppercase font-bold text-slate-500 pl-2 flex items-center gap-1">
+                <Filter className="w-3 h-3 text-cyan-600" />
+                Status:
+              </span>
+              <select
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value as any)}
+                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs"
+              >
+                <option value="ACTIVE_UPCOMING">🔥 Open & Upcoming (Focus)</option>
+                <option value="ONGOING">🟢 Open for Bidding</option>
+                <option value="UPCOMING">🔵 Upcoming Scheduled</option>
+                <option value="ALL">All (Incl. Closed/Listed)</option>
+              </select>
+            </div>
 
-          {/* View Mode Toggle: Gantt Calendar (Centerpiece) vs Table vs Grid */}
-          <div className="flex items-center gap-2">
+            {/* View Mode Toggle: Gantt Calendar (Centerpiece) vs Table vs Grid */}
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs font-mono font-bold">
               <button
                 onClick={() => setViewMode('gantt')}
@@ -286,12 +284,6 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <DataSourceSelector
-              value={dataSource}
-              onChange={handleSourceChange}
-              compact
-            />
-
             <button
               onClick={() => fetchIpoData(true)}
               className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 transition cursor-pointer shadow-xs"
@@ -300,29 +292,6 @@ export default function Dashboard() {
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
             </button>
           </div>
-        </div>
-
-        {/* Status Pill Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono scrollbar-none border-t border-slate-100 pt-3">
-          <span className="text-slate-400 text-[11px] uppercase font-bold mr-1">Status:</span>
-          {[
-            { id: 'ACTIVE_UPCOMING', label: '🔥 Open & Upcoming (Focus)' },
-            { id: 'ONGOING', label: '🟢 Open for Bidding' },
-            { id: 'UPCOMING', label: '🔵 Upcoming Scheduled' },
-            { id: 'ALL', label: 'All (Incl. Closed/Listed)' },
-          ].map((st) => (
-            <button
-              key={st.id}
-              onClick={() => setSelectedStatus(st.id as any)}
-              className={`px-3 py-1 rounded-full border transition cursor-pointer font-bold ${
-                selectedStatus === st.id
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {st.label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -342,8 +311,8 @@ export default function Dashboard() {
         <IPOCalendarGantt
           ipos={filteredIpos}
           onSelectIpo={(ipo) => setSelectedDetailIpo(ipo)}
-          onCalculateOdds={() => {
-            document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
+          onCalculateOdds={(ipo) => {
+            window.location.href = `/probability?ipo=${ipo.id}`;
           }}
         />
       ) : viewMode === 'table' ? (
@@ -448,14 +417,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* SEBI Multi-PAN Allotment Calculator Section */}
-      <section id="calculator" className="pt-4">
-        <AllotmentCalculator
-          initialIpoId={ipos[0]?.id}
-          availableIpos={ipos}
-        />
-      </section>
-
       {/* Comprehensive IPODetailModal */}
       <IPODetailModal
         ipo={selectedDetailIpo}
@@ -464,3 +425,4 @@ export default function Dashboard() {
     </div>
   );
 }
+

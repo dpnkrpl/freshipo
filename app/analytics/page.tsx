@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { IPO, CacheApiResponse, DataSource } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
-import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
-import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import {
   ResponsiveContainer,
   BarChart,
@@ -203,44 +201,6 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Hero Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2 z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold font-mono tracking-wide border border-white/20">
-            <BarChart3 className="w-3.5 h-3.5 text-purple-400" />
-            <span>PRIMARY MARKET METRICS & COMPARATIVE ANALYSIS</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-            IPO Market Analytics & Bar Visualizations
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-xl font-medium">
-            Click any statistic card below to expand a full comparative bar chart across all open and upcoming IPO offerings.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 z-10 shrink-0">
-          <DataSourceSelector
-            value={dataSource}
-            onChange={handleSourceChange}
-            compact
-          />
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 cursor-pointer"
-          >
-            <span>Open Gantt Calendar</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </div>
-
-      {/* On-Demand Data Refresh Banner (Urges user to fetch live rates due to 1x daily cron limit) */}
-      <OnDemandRefreshBanner
-        onRefresh={() => fetchIpoData(true)}
-        loading={loading}
-        lastSyncedAt={lastSyncedAt}
-      />
-
       {/* 3 Interactive KPI Cards (Click to Expand Bar Chart) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* 1. IPO Issue Size Card */}

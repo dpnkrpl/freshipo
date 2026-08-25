@@ -231,26 +231,54 @@ export const AllotmentCalculator: React.FC<AllotmentCalculatorProps> = ({
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5 font-mono">
                 <Users className="w-3.5 h-3.5 text-cyan-600" />
-                3. Unique Family PAN Accounts (N)
+                3. Number of Family PAN Accounts (N)
               </label>
-              <span className="text-sm font-mono font-bold text-cyan-800 bg-cyan-50 border border-cyan-200 px-3 py-0.5 rounded-lg">
-                {panCount} {panCount === 1 ? 'Account' : 'Accounts'}
-              </span>
+              
+              {/* Direct Numeric PAN Input with Increment / Decrement */}
+              <div className="flex items-center gap-1.5 bg-white border border-slate-300 px-2 py-1 rounded-xl shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setPanCount(Math.max(1, panCount - 1))}
+                  className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition cursor-pointer text-sm"
+                  title="Decrease PAN"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  max="500"
+                  value={panCount}
+                  onChange={(e) => setPanCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  className="w-12 bg-transparent text-center font-mono font-bold text-sm text-cyan-800 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPanCount(panCount + 1)}
+                  className="w-6 h-6 rounded-lg bg-cyan-100 hover:bg-cyan-200 text-cyan-800 font-bold flex items-center justify-center transition cursor-pointer text-sm"
+                  title="Add PAN"
+                >
+                  +
+                </button>
+                <span className="text-xs text-slate-500 font-mono pl-1">
+                  {panCount === 1 ? 'PAN' : 'PANs'}
+                </span>
+              </div>
             </div>
 
-            {/* Quick PAN Buttons */}
-            <div className="grid grid-cols-5 gap-2 mb-3">
-              {[1, 2, 3, 4, 5].map((n) => (
+            {/* Quick Presets */}
+            <div className="grid grid-cols-6 gap-1.5 mb-3">
+              {[1, 2, 3, 5, 10, 20].map((n) => (
                 <button
                   key={n}
                   onClick={() => setPanCount(n)}
-                  className={`py-2 rounded-xl text-xs font-mono font-bold border transition cursor-pointer ${
+                  className={`py-1.5 rounded-xl text-xs font-mono font-bold border transition cursor-pointer ${
                     panCount === n
                       ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  {n} PAN{n > 1 ? 's' : ''}
+                  {n} {n === 1 ? 'PAN' : 'PANs'}
                 </button>
               ))}
             </div>
@@ -258,16 +286,17 @@ export const AllotmentCalculator: React.FC<AllotmentCalculatorProps> = ({
             <input
               type="range"
               min="1"
-              max="10"
+              max="50"
               step="1"
               value={panCount}
               onChange={(e) => setPanCount(parseInt(e.target.value, 10))}
               className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-cyan-600"
             />
             <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1 font-semibold">
-              <span>1 PAN</span>
-              <span>5 PANs</span>
-              <span>10 Family PANs</span>
+              <span>1 Account</span>
+              <span>10 Accounts</span>
+              <span>25 Accounts</span>
+              <span>50+ Custom Accounts</span>
             </div>
           </div>
 
