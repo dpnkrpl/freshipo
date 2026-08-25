@@ -141,3 +141,6 @@ export interface GMPResponseData {
   mainboard: IPOWatchGMPItem[];
   sme: IPOWatchGMPItem[];
 }
+
+export type DataSource = 'investorgain' | 'ipowatch';
+

@@ -39,10 +39,10 @@ export default function RootLayout({
               <span className="text-slate-300">BSE SME INDEX: <strong className="text-emerald-400">98,410.50 (+1.15%)</strong></span>
             </div>
             <div className="text-slate-400 hidden md:flex items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold border border-slate-700 text-[10px]">
-                Vercel Free: 1x Daily Auto Sync
+              <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-800 text-[10px]">
+                Default Source: InvestorGain.com
               </span>
-              <span>• On-Demand Refresh Enabled</span>
+              <span>• Multi-Source Enabled</span>
             </div>
           </div>
         </div>

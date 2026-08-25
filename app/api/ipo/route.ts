@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCachedIPOs, setCachedIPOs } from '@/lib/services/redis-cache';
 import { getUnifiedIPOData } from '@/lib/services/scraper';
-import { CacheApiResponse, IPO } from '@/types/ipo';
+import { CacheApiResponse, IPO, DataSource } from '@/types/ipo';
 
 export async function GET(request: NextRequest): Promise<NextResponse<CacheApiResponse>> {
   const { searchParams } = new URL(request.url);
@@ -9,15 +9,17 @@ export async function GET(request: NextRequest): Promise<NextResponse<CacheApiRe
   const status = searchParams.get('status')?.toUpperCase() || 'ALL'; // ALL | UPCOMING | ONGOING | CLOSED | LISTED
   const search = searchParams.get('search')?.trim().toLowerCase() || '';
   const forceSync = searchParams.get('forceSync') === 'true';
+  const sourceParam = searchParams.get('source')?.toLowerCase();
+  const source: DataSource = sourceParam === 'ipowatch' ? 'ipowatch' : 'investorgain';
 
-  let cached = await getCachedIPOs();
+  let cached = await getCachedIPOs(source);
   let isLiveSync = cached.isLiveSync;
   let notice: string | undefined = undefined;
 
   // Trigger sync if forceSync requested or cache is empty
   if (forceSync || !cached.data || cached.data.length === 0) {
-    const scraped = await getUnifiedIPOData();
-    await setCachedIPOs(scraped.ipos, scraped.isLiveSync);
+    const scraped = await getUnifiedIPOData(source, forceSync);
+    await setCachedIPOs(scraped.ipos, scraped.isLiveSync, source);
     cached = {
       data: scraped.ipos,
       lastSyncedAt: new Date().toISOString(),

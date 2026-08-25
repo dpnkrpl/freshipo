@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { IPOWatchGMPItem, GMPResponseData } from '@/types/ipo';
+import { IPOWatchGMPItem, GMPResponseData, DataSource } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
 import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
+import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import Link from 'next/link';
 import {
   Flame,
@@ -36,6 +37,7 @@ export default function GMPPage() {
   const [isLiveSync, setIsLiveSync] = useState<boolean>(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [dataSource, setDataSource] = useState<DataSource>('investorgain');
 
   const [activeTab, setActiveTab] = useState<'ALL' | 'MAINBOARD' | 'SME'>('MAINBOARD');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Open' | 'Upcoming' | 'Closed' | 'Listed'>('all');
@@ -43,10 +45,10 @@ export default function GMPPage() {
   const [sortBy, setSortBy] = useState<'gain_desc' | 'gmp_desc' | 'status' | 'name'>('gain_desc');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
-  const fetchGMPData = async (forceSync = false) => {
+  const fetchGMPData = async (forceSync = false, src: DataSource = dataSource) => {
     setLoading(true);
     try {
-      const url = `/api/gmp${forceSync ? '?forceSync=true' : ''}`;
+      const url = `/api/gmp?source=${src}${forceSync ? '&forceSync=true' : ''}`;
       const res = await fetch(url);
       const json: GMPResponseData = await res.json();
       if (json.success) {
@@ -63,6 +65,11 @@ export default function GMPPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSourceChange = (newSource: DataSource) => {
+    setDataSource(newSource);
+    fetchGMPData(false, newSource);
   };
 
   useEffect(() => {
@@ -423,6 +430,12 @@ export default function GMPPage() {
                 <LayoutGrid className="w-4 h-4" />
               </button>
             </div>
+
+            <DataSourceSelector
+              value={dataSource}
+              onChange={handleSourceChange}
+              compact
+            />
           </div>
         </div>
 

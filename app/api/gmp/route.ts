@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { scrapeIPOWatchGMP } from '@/lib/services/scraper';
-import { GMPResponseData } from '@/types/ipo';
+import { scrapeGMPData } from '@/lib/services/scraper';
+import { GMPResponseData, DataSource } from '@/types/ipo';
 
 export async function GET(request: NextRequest): Promise<NextResponse<GMPResponseData>> {
   const { searchParams } = new URL(request.url);
@@ -8,8 +8,10 @@ export async function GET(request: NextRequest): Promise<NextResponse<GMPRespons
   const status = searchParams.get('status')?.toLowerCase() || 'all'; // all | open | upcoming | closed | listed
   const search = searchParams.get('search')?.trim().toLowerCase() || '';
   const forceSync = searchParams.get('forceSync') === 'true';
+  const sourceParam = searchParams.get('source')?.toLowerCase();
+  const source: DataSource = sourceParam === 'ipowatch' ? 'ipowatch' : 'investorgain';
 
-  const gmpData = await scrapeIPOWatchGMP(forceSync);
+  const gmpData = await scrapeGMPData(source, forceSync);
 
   let mainboard = gmpData.mainboard;
   let sme = gmpData.sme;

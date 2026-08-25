@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { IPO, CacheApiResponse } from '@/types/ipo';
+import { IPO, CacheApiResponse, DataSource } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
 import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
+import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import {
   ResponsiveContainer,
   BarChart,
@@ -38,15 +39,16 @@ export default function AnalyticsPage() {
   const [ipos, setIpos] = useState<IPO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [dataSource, setDataSource] = useState<DataSource>('investorgain');
   const [activeStat, setActiveStat] = useState<ActiveStatType>('issue_size');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'MAINBOARD' | 'SME'>('ALL');
   const [scopeFilter, setScopeFilter] = useState<'OPEN_UPCOMING' | 'ALL'>('OPEN_UPCOMING');
   const [sortBy, setSortBy] = useState<'value_desc' | 'date_asc'>('value_desc');
 
-  const fetchIpoData = async (forceSync = false) => {
+  const fetchIpoData = async (forceSync = false, src: DataSource = dataSource) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/ipo${forceSync ? '?forceSync=true' : ''}`);
+      const res = await fetch(`/api/ipo?source=${src}${forceSync ? '&forceSync=true' : ''}`);
       const json: CacheApiResponse = await res.json();
       if (json.success && json.data) {
         setIpos(json.data);
@@ -59,6 +61,11 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSourceChange = (newSource: DataSource) => {
+    setDataSource(newSource);
+    fetchIpoData(false, newSource);
   };
 
   useEffect(() => {
@@ -211,7 +218,12 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 z-10 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 z-10 shrink-0">
+          <DataSourceSelector
+            value={dataSource}
+            onChange={handleSourceChange}
+            compact
+          />
           <Link
             href="/"
             className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 cursor-pointer"

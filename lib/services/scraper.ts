@@ -561,7 +561,156 @@ const FALLBACK_SME_GMP: IPOWatchGMPItem[] = [
 ];
 
 /**
- * Scraper for Live Market GMP page
+ * Scraper for Live Market GMP page from InvestorGain.com (Default Source)
+ * Fetches and parses live report table data from https://www.investorgain.com/report/ipo-gmp-live/331/
+ */
+export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPResponseData> {
+  try {
+    const month = new Date().getMonth() + 1;
+    const year = new Date().getFullYear();
+    const apiUrl = `https://webnodejs.investorgain.com/cloud/v2/report/data-read/331/1/${month}/${year}/0/0/all?search=`;
+
+    const fetchOptions: RequestInit = forceSync
+      ? {
+          headers: {
+            'User-Agent': DEFAULT_HEADERS['User-Agent'],
+            Accept: 'application/json, text/plain, */*',
+            Origin: 'https://www.investorgain.com',
+            Referer: 'https://www.investorgain.com/',
+          },
+          cache: 'no-store',
+        }
+      : {
+          headers: {
+            'User-Agent': DEFAULT_HEADERS['User-Agent'],
+            Accept: 'application/json, text/plain, */*',
+            Origin: 'https://www.investorgain.com',
+            Referer: 'https://www.investorgain.com/',
+          },
+          next: { revalidate: 300 }, // 5 minutes cache
+        };
+
+    const res = await fetch(apiUrl, fetchOptions);
+
+    if (!res.ok) {
+      throw new Error(`InvestorGain API error: ${res.status}`);
+    }
+
+    const json = await res.json();
+    if (json.msg !== 1 || !Array.isArray(json.reportTableData) || json.reportTableData.length === 0) {
+      throw new Error('Invalid or empty reportTableData from InvestorGain');
+    }
+
+    const mainboard: IPOWatchGMPItem[] = [];
+    const sme: IPOWatchGMPItem[] = [];
+
+    json.reportTableData.forEach((item: any, ri: number) => {
+      const name = (item['~ipo_name'] || item.Name || '').replace(/<[^>]+>/g, '').trim();
+      if (!name) return;
+
+      const categoryRaw = (item['~ipo_category1'] || item['~IPO_Category'] || 'IPO').toString().toUpperCase();
+      const category: 'MAINBOARD' | 'SME' = categoryRaw === 'SME' ? 'SME' : 'MAINBOARD';
+
+      const statusRaw = (item['~ipo_status1'] || '').toString().toUpperCase();
+      let status: 'Upcoming' | 'Open' | 'Closed' | 'Listed' = 'Upcoming';
+      if (statusRaw === 'O' || statusRaw === 'OPEN') status = 'Open';
+      else if (statusRaw === 'C' || statusRaw === 'LT' || statusRaw === 'L' || statusRaw === 'CLOSED') status = 'Closed';
+      else if (statusRaw === 'LP' || statusRaw === 'LISTED') status = 'Listed';
+      else status = 'Upcoming';
+
+      const gmpNumeric = parseInt(String(item['~max_gmp1'] || '0').replace(/[^0-9-]/g, ''), 10) || 0;
+      const gainPercentage = parseFloat(String(item['~gmp_percent_calc'] || '0')) || 0;
+
+      const priceBandRaw = String(item['Price (₹)'] || item.Price || '100').replace(/&#8377;/g, '₹').trim();
+      const priceNumbers = priceBandRaw.match(/\d+/g);
+      const priceMax = priceNumbers ? parseInt(priceNumbers[priceNumbers.length - 1], 10) : 100;
+      const priceMin = priceNumbers ? parseInt(priceNumbers[0], 10) : priceMax;
+      const estListingPrice = priceMax + gmpNumeric;
+
+      let fireRating: 1 | 2 | 3 | 4 | 5 = 1;
+      if (gainPercentage >= 50) fireRating = 5;
+      else if (gainPercentage >= 30) fireRating = 4;
+      else if (gainPercentage >= 15) fireRating = 3;
+      else if (gainPercentage >= 5) fireRating = 2;
+
+      let trend: 'UP' | 'DOWN' | 'NEUTRAL' = 'NEUTRAL';
+      let trendEmoji = '🟡';
+      if (gmpNumeric > 0) {
+        trend = 'UP';
+        trendEmoji = '🟢';
+      } else if (gmpNumeric < 0) {
+        trend = 'DOWN';
+        trendEmoji = '🔴';
+      }
+
+      const openDate = item['~Srt_Open'] || undefined;
+      const closeDate = item['~Srt_Close'] || undefined;
+
+      const datesStr = item.Open && item.Close ? `${item.Open} - ${item.Close}` : openDate || 'TBA';
+      const lastUpdatedRaw = item['Updated-On'] ? String(item['Updated-On']).replace(/<[^>]+>/g, '').trim() : 'Today';
+
+      const id = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
+      const parsedDates = parseDateRange(datesStr);
+
+      const gmpItem: IPOWatchGMPItem = {
+        id: id || `ig-ipo-${ri}`,
+        name,
+        category,
+        gmpValue: gmpNumeric,
+        gmpRaw: `₹${gmpNumeric}`,
+        trend,
+        trendEmoji,
+        priceBand: priceBandRaw.startsWith('₹') ? priceBandRaw : `₹${priceBandRaw}`,
+        priceMin,
+        priceMax,
+        estimatedListing: `₹${estListingPrice} (${gainPercentage.toFixed(2)}%)`,
+        estimatedListingPrice: estListingPrice,
+        gainPercentage,
+        dates: datesStr,
+        openDate: openDate || parsedDates?.openDate,
+        closeDate: closeDate || parsedDates?.closeDate,
+        openTimestamp: parsedDates?.openTimestamp,
+        closeTimestamp: parsedDates?.closeTimestamp,
+        status,
+        lastUpdated: lastUpdatedRaw,
+        fireRating,
+      };
+
+      if (category === 'SME') {
+        sme.push(gmpItem);
+      } else {
+        mainboard.push(gmpItem);
+      }
+    });
+
+    return {
+      success: true,
+      isLiveSync: true,
+      lastSyncedAt: new Date().toISOString(),
+      source: 'InvestorGain.com Live Data',
+      mainboard: mainboard.length > 0 ? mainboard : FALLBACK_MAINBOARD_GMP,
+      sme: sme.length > 0 ? sme : FALLBACK_SME_GMP,
+    };
+  } catch (error: any) {
+    return {
+      success: true,
+      isLiveSync: false,
+      lastSyncedAt: new Date().toISOString(),
+      source: 'Historical Snapshot',
+      notice:
+        'InvestorGain live market sync unavailable. Displaying verified historical snapshot.',
+      mainboard: FALLBACK_MAINBOARD_GMP,
+      sme: FALLBACK_SME_GMP,
+    };
+  }
+}
+
+/**
+ * Scraper for Live Market GMP page (IPOWatch.in Source)
  * Extracts Mainboard (Table 1) and SME (Table 2) data
  */
 export async function scrapeIPOWatchGMP(forceSync = false): Promise<GMPResponseData> {
@@ -710,7 +859,7 @@ export async function scrapeIPOWatchGMP(forceSync = false): Promise<GMPResponseD
       success: true,
       isLiveSync: true,
       lastSyncedAt: new Date().toISOString(),
-      source: 'Live Market Data',
+      source: 'IPOWatch.in Live Data',
       mainboard: mainboard.length > 0 ? mainboard : FALLBACK_MAINBOARD_GMP,
       sme: sme.length > 0 ? sme : FALLBACK_SME_GMP,
     };
@@ -726,6 +875,19 @@ export async function scrapeIPOWatchGMP(forceSync = false): Promise<GMPResponseD
       sme: FALLBACK_SME_GMP,
     };
   }
+}
+
+/**
+ * Multi-Source GMP Scraper Fetcher
+ */
+export async function scrapeGMPData(
+  source: 'investorgain' | 'ipowatch' = 'investorgain',
+  forceSync = false
+): Promise<GMPResponseData> {
+  if (source === 'ipowatch') {
+    return scrapeIPOWatchGMP(forceSync);
+  }
+  return scrapeInvestorGainGMP(forceSync);
 }
 
 /**
@@ -810,10 +972,13 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
 
 /**
  * Unified Scraper Manager
- * Returns crawled dataset as the SINGLE SOURCE OF TRUTH (mock/sample data removed)
+ * Supports multiple data sources (InvestorGain default & IPOWatch)
  */
-export async function getUnifiedIPOData(): Promise<ScraperResult> {
-  const gmpData = await scrapeIPOWatchGMP();
+export async function getUnifiedIPOData(
+  source: 'investorgain' | 'ipowatch' = 'investorgain',
+  forceSync = false
+): Promise<ScraperResult> {
+  const gmpData = await scrapeGMPData(source, forceSync);
   const allCrawledItems = [...gmpData.mainboard, ...gmpData.sme];
 
   // Convert every crawled market issue into a unified IPO model

@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { IPO, CacheApiResponse } from '@/types/ipo';
+import { IPO, CacheApiResponse, DataSource } from '@/types/ipo';
 import { IPOCalendarGantt } from '@/components/timeline/IPOCalendarGantt';
 import { IPOCard } from '@/components/ipo/IPOCard';
 import { IPODetailModal } from '@/components/ipo/IPODetailModal';
 import { AllotmentCalculator } from '@/components/calculator/AllotmentCalculator';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
 import { OnDemandRefreshBanner } from '@/components/gmp/OnDemandRefreshBanner';
+import { DataSourceSelector } from '@/components/common/DataSourceSelector';
 import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
@@ -31,6 +32,7 @@ export default function Dashboard() {
   const [isLiveSync, setIsLiveSync] = useState<boolean>(true);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [dataSource, setDataSource] = useState<DataSource>('investorgain');
 
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | 'MAINBOARD' | 'SME'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'ACTIVE_UPCOMING' | 'ONGOING' | 'UPCOMING' | 'CLOSED' | 'LISTED'>('ACTIVE_UPCOMING');
@@ -40,10 +42,10 @@ export default function Dashboard() {
   const [selectedDetailIpo, setSelectedDetailIpo] = useState<IPO | null>(null);
 
   // Fetch IPO Data from API route handler (live crawled source of truth)
-  const fetchIpoData = async (forceSync = false) => {
+  const fetchIpoData = async (forceSync = false, src: DataSource = dataSource) => {
     setLoading(true);
     try {
-      const url = `/api/ipo?forceSync=${forceSync}`;
+      const url = `/api/ipo?source=${src}&forceSync=${forceSync}`;
       const res = await fetch(url);
       const json: CacheApiResponse = await res.json();
 
@@ -60,6 +62,11 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSourceChange = (newSource: DataSource) => {
+    setDataSource(newSource);
+    fetchIpoData(false, newSource);
   };
 
   useEffect(() => {
@@ -278,6 +285,12 @@ export default function Dashboard() {
                 <span>Cards</span>
               </button>
             </div>
+
+            <DataSourceSelector
+              value={dataSource}
+              onChange={handleSourceChange}
+              compact
+            />
 
             <button
               onClick={() => fetchIpoData(true)}

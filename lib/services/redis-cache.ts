@@ -1,8 +1,5 @@
 import { Redis } from '@upstash/redis';
-import { IPO } from '@/types/ipo';
-
-const CACHE_KEY_IPOS = 'freshipo:all_ipos_v1';
-const CACHE_KEY_SYNC_META = 'freshipo:sync_metadata';
+import { IPO, DataSource } from '@/types/ipo';
 
 interface LocalCacheStore {
   data: IPO[] | null;
@@ -11,13 +8,28 @@ interface LocalCacheStore {
   timestamp: number;
 }
 
-// In-memory fallback cache when Redis environment keys are not configured
-const memoryCache: LocalCacheStore = {
-  data: null,
-  lastSyncedAt: new Date().toISOString(),
-  isLiveSync: false,
-  timestamp: 0,
+// In-memory fallback caches per source
+const memoryCacheStore: Record<DataSource, LocalCacheStore> = {
+  investorgain: {
+    data: null,
+    lastSyncedAt: new Date().toISOString(),
+    isLiveSync: false,
+    timestamp: 0,
+  },
+  ipowatch: {
+    data: null,
+    lastSyncedAt: new Date().toISOString(),
+    isLiveSync: false,
+    timestamp: 0,
+  },
 };
+
+function getCacheKeys(source: DataSource = 'investorgain') {
+  return {
+    dataKey: `freshipo:all_ipos_v1:${source}`,
+    metaKey: `freshipo:sync_metadata:${source}`,
+  };
+}
 
 function getRedisClient(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -33,17 +45,18 @@ function getRedisClient(): Redis | null {
   return null;
 }
 
-export async function getCachedIPOs(): Promise<{
+export async function getCachedIPOs(source: DataSource = 'investorgain'): Promise<{
   data: IPO[] | null;
   lastSyncedAt: string;
   isLiveSync: boolean;
 }> {
   const redis = getRedisClient();
+  const { dataKey, metaKey } = getCacheKeys(source);
 
   if (redis) {
     try {
-      const cachedData = await redis.get<IPO[]>(CACHE_KEY_IPOS);
-      const meta = await redis.get<{ lastSyncedAt: string; isLiveSync: boolean }>(CACHE_KEY_SYNC_META);
+      const cachedData = await redis.get<IPO[]>(dataKey);
+      const meta = await redis.get<{ lastSyncedAt: string; isLiveSync: boolean }>(metaKey);
 
       if (cachedData && Array.isArray(cachedData)) {
         return {
@@ -57,31 +70,38 @@ export async function getCachedIPOs(): Promise<{
     }
   }
 
+  const mem = memoryCacheStore[source] || memoryCacheStore.investorgain;
   return {
-    data: memoryCache.data,
-    lastSyncedAt: memoryCache.lastSyncedAt,
-    isLiveSync: memoryCache.isLiveSync,
+    data: mem.data,
+    lastSyncedAt: mem.lastSyncedAt,
+    isLiveSync: mem.isLiveSync,
   };
 }
 
 export async function setCachedIPOs(
   data: IPO[],
-  isLiveSync: boolean
+  isLiveSync: boolean,
+  source: DataSource = 'investorgain'
 ): Promise<void> {
   const lastSyncedAt = new Date().toISOString();
 
   // Update memory cache
-  memoryCache.data = data;
-  memoryCache.lastSyncedAt = lastSyncedAt;
-  memoryCache.isLiveSync = isLiveSync;
-  memoryCache.timestamp = Date.now();
+  if (!memoryCacheStore[source]) {
+    memoryCacheStore[source] = { data: null, lastSyncedAt, isLiveSync: false, timestamp: 0 };
+  }
+  memoryCacheStore[source].data = data;
+  memoryCacheStore[source].lastSyncedAt = lastSyncedAt;
+  memoryCacheStore[source].isLiveSync = isLiveSync;
+  memoryCacheStore[source].timestamp = Date.now();
 
   const redis = getRedisClient();
+  const { dataKey, metaKey } = getCacheKeys(source);
+
   if (redis) {
     try {
-      await redis.set(CACHE_KEY_IPOS, data, { ex: 86400 }); // 24 hours TTL
+      await redis.set(dataKey, data, { ex: 86400 }); // 24 hours TTL
       await redis.set(
-        CACHE_KEY_SYNC_META,
+        metaKey,
         { lastSyncedAt, isLiveSync },
         { ex: 86400 }
       );
