@@ -24,10 +24,10 @@ const memoryCacheStore: Record<DataSource, LocalCacheStore> = {
   },
 };
 
-function getCacheKeys(source: DataSource = 'investorgain') {
+function getCacheKeys(_source: DataSource = 'investorgain') {
   return {
-    dataKey: `freshipo:all_ipos_v1:${source}`,
-    metaKey: `freshipo:sync_metadata:${source}`,
+    dataKey: `freshipo:all_ipos_v1:investorgain`,
+    metaKey: `freshipo:sync_metadata:investorgain`,
   };
 }
 
@@ -45,13 +45,13 @@ function getRedisClient(): Redis | null {
   return null;
 }
 
-export async function getCachedIPOs(source: DataSource = 'investorgain'): Promise<{
+export async function getCachedIPOs(_source: DataSource = 'investorgain'): Promise<{
   data: IPO[] | null;
   lastSyncedAt: string;
   isLiveSync: boolean;
 }> {
   const redis = getRedisClient();
-  const { dataKey, metaKey } = getCacheKeys(source);
+  const { dataKey, metaKey } = getCacheKeys('investorgain');
 
   if (redis) {
     try {
@@ -70,7 +70,7 @@ export async function getCachedIPOs(source: DataSource = 'investorgain'): Promis
     }
   }
 
-  const mem = memoryCacheStore[source] || memoryCacheStore.investorgain;
+  const mem = memoryCacheStore.investorgain;
   return {
     data: mem.data,
     lastSyncedAt: mem.lastSyncedAt,
@@ -81,21 +81,18 @@ export async function getCachedIPOs(source: DataSource = 'investorgain'): Promis
 export async function setCachedIPOs(
   data: IPO[],
   isLiveSync: boolean,
-  source: DataSource = 'investorgain'
+  _source: DataSource = 'investorgain'
 ): Promise<void> {
   const lastSyncedAt = new Date().toISOString();
 
-  // Update memory cache
-  if (!memoryCacheStore[source]) {
-    memoryCacheStore[source] = { data: null, lastSyncedAt, isLiveSync: false, timestamp: 0 };
-  }
-  memoryCacheStore[source].data = data;
-  memoryCacheStore[source].lastSyncedAt = lastSyncedAt;
-  memoryCacheStore[source].isLiveSync = isLiveSync;
-  memoryCacheStore[source].timestamp = Date.now();
+  // Update memory cache exclusively for investorgain
+  memoryCacheStore.investorgain.data = data;
+  memoryCacheStore.investorgain.lastSyncedAt = lastSyncedAt;
+  memoryCacheStore.investorgain.isLiveSync = isLiveSync;
+  memoryCacheStore.investorgain.timestamp = Date.now();
 
   const redis = getRedisClient();
-  const { dataKey, metaKey } = getCacheKeys(source);
+  const { dataKey, metaKey } = getCacheKeys('investorgain');
 
   if (redis) {
     try {

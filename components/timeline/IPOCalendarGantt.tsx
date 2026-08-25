@@ -34,8 +34,7 @@ export const IPOCalendarGantt: React.FC<IPOCalendarGanttProps> = ({
   // Compute the calendar timeline bounds (minDate and maxDate) across all IPOs
   const { calendarDays, minTimestamp, maxTimestamp, totalDays, todayDateStr } = useMemo(() => {
     const today = new Date();
-    // Default reference date is today or August 2026
-    const todayStr = '2026-08-24'; // matches crawled dates reference
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const todayTs = new Date(`${todayStr}T00:00:00Z`).getTime();
 
     let earliest = todayTs - 7 * 86400000; // 7 days prior

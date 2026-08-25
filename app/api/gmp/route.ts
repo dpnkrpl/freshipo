@@ -9,7 +9,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<GMPRespons
   const search = searchParams.get('search')?.trim().toLowerCase() || '';
   const forceSync = searchParams.get('forceSync') === 'true';
   const sourceParam = searchParams.get('source')?.toLowerCase();
-  const source: DataSource = sourceParam === 'ipowatch' ? 'ipowatch' : 'investorgain';
+  const source: DataSource = 'investorgain';
 
   const gmpData = await scrapeGMPData(source, forceSync);
 

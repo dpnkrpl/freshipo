@@ -133,7 +133,7 @@ export default function RootLayout({
               <span className="font-semibold text-slate-700">FreshIPO — Real-time Indian Primary Market Analytics</span>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-              <span>Data source: Live ipowatch.in ingestion</span>
+              <span>Data source: InvestorGain.com live data ingestion</span>
               <span>•</span>
               <Link href="/gmp" className="text-orange-600 hover:underline font-semibold">Live GMP</Link>
               <span>•</span>

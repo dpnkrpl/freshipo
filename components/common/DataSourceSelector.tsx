@@ -17,28 +17,19 @@ export function DataSourceSelector({
   className = '',
   compact = false,
 }: DataSourceSelectorProps) {
-  const [selectedSource, setSelectedSource] = useState<DataSource>(value || 'investorgain');
+  const [selectedSource, setSelectedSource] = useState<DataSource>('investorgain');
 
-  // Sync external value prop or load from localStorage on mount
+  // Enforce InvestorGain source exclusively
   useEffect(() => {
-    if (value) {
-      setSelectedSource(value);
-    } else {
-      const stored = localStorage.getItem('freshipo_data_source') as DataSource | null;
-      if (stored && (stored === 'investorgain' || stored === 'ipowatch')) {
-        setSelectedSource(stored);
-        onChange?.(stored);
-      } else {
-        setSelectedSource('investorgain');
-        localStorage.setItem('freshipo_data_source', 'investorgain');
-      }
-    }
+    setSelectedSource('investorgain');
+    localStorage.setItem('freshipo_data_source', 'investorgain');
+    onChange?.('investorgain');
   }, [value]);
 
   const handleSelect = (src: DataSource) => {
-    setSelectedSource(src);
-    localStorage.setItem('freshipo_data_source', src);
-    onChange?.(src);
+    setSelectedSource('investorgain');
+    localStorage.setItem('freshipo_data_source', 'investorgain');
+    onChange?.('investorgain');
   };
 
   if (compact) {
@@ -50,27 +41,22 @@ export function DataSourceSelector({
         </span>
         <button
           onClick={() => handleSelect('investorgain')}
-          className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${
-            selectedSource === 'investorgain'
-              ? 'bg-white text-cyan-700 shadow-xs border border-slate-200 font-extrabold'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className="px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 bg-white text-cyan-700 shadow-xs border border-slate-200 font-extrabold"
         >
           <span>InvestorGain</span>
-          {selectedSource === 'investorgain' && <Check className="w-3 h-3 text-cyan-600" />}
+          <Check className="w-3 h-3 text-cyan-600" />
         </button>
 
+        {/* IPOWatch option commented out & disabled as per user instruction */}
+        {/*
         <button
           onClick={() => handleSelect('ipowatch')}
-          className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${
-            selectedSource === 'ipowatch'
-              ? 'bg-white text-orange-700 shadow-xs border border-slate-200 font-extrabold'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className="px-2.5 py-1 rounded-lg font-bold text-slate-400 opacity-50 cursor-not-allowed flex items-center gap-1"
+          disabled
         >
-          <span>IPOWatch</span>
-          {selectedSource === 'ipowatch' && <Check className="w-3 h-3 text-orange-600" />}
+          <span>IPOWatch (Disabled)</span>
         </button>
+        */}
       </div>
     );
   }
@@ -80,59 +66,33 @@ export function DataSourceSelector({
       <div className="flex items-center justify-between">
         <span className="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5">
           <Database className="w-3.5 h-3.5 text-cyan-600" />
-          Select Live Market Data Source
+          Live Market Data Source
         </span>
         <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
-          Default: InvestorGain.com
+          Exclusive: InvestorGain.com
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+      <div className="grid grid-cols-1 gap-2 text-xs font-mono">
         <button
           onClick={() => handleSelect('investorgain')}
-          className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
-            selectedSource === 'investorgain'
-              ? 'bg-cyan-50/70 border-cyan-500 ring-2 ring-cyan-200 text-cyan-950 font-bold'
-              : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
-          }`}
+          className="p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between bg-cyan-50/70 border-cyan-500 ring-2 ring-cyan-200 text-cyan-950 font-bold"
         >
-          <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
             <span className="font-extrabold text-slate-900 flex items-center gap-1">
               InvestorGain.com
               <Sparkles className="w-3 h-3 text-amber-500 fill-amber-400" />
             </span>
-            {selectedSource === 'investorgain' && (
-              <span className="w-4 h-4 rounded-full bg-cyan-600 text-white flex items-center justify-center text-[10px]">
-                ✓
-              </span>
-            )}
+            <span className="text-[10px] text-slate-500 font-medium">
+              Live GMP & Subscription Data Ingestion Pipeline
+            </span>
           </div>
-          <span className="text-[10px] text-slate-500 font-medium">
-            Primary Live GMP Report #331 crawler
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleSelect('ipowatch')}
-          className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
-            selectedSource === 'ipowatch'
-              ? 'bg-orange-50/70 border-orange-500 ring-2 ring-orange-200 text-orange-950 font-bold'
-              : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-1">
-            <span className="font-extrabold text-slate-900">IPOWatch.in</span>
-            {selectedSource === 'ipowatch' && (
-              <span className="w-4 h-4 rounded-full bg-orange-600 text-white flex items-center justify-center text-[10px]">
-                ✓
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] text-slate-500 font-medium">
-            Alternative Live Market Rate tables
+          <span className="w-4 h-4 rounded-full bg-cyan-600 text-white flex items-center justify-center text-[10px]">
+            ✓
           </span>
         </button>
       </div>
     </div>
   );
 }
+

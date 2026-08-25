@@ -125,11 +125,15 @@ export interface IPOWatchGMPItem {
   dates: string;
   openDate?: string;
   closeDate?: string;
+  allotmentDate?: string;
+  listingDate?: string;
   openTimestamp?: number;
   closeTimestamp?: number;
   status: 'Upcoming' | 'Open' | 'Closed' | 'Listed';
   lastUpdated: string;
   fireRating: 1 | 2 | 3 | 4 | 5;
+  subRaw?: string;
+  subTimes?: number;
 }
 
 export interface GMPResponseData {
@@ -143,4 +147,5 @@ export interface GMPResponseData {
 }
 
 export type DataSource = 'investorgain' | 'ipowatch';
+
 

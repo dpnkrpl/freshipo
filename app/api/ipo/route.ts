@@ -10,7 +10,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<CacheApiRe
   const search = searchParams.get('search')?.trim().toLowerCase() || '';
   const forceSync = searchParams.get('forceSync') === 'true';
   const sourceParam = searchParams.get('source')?.toLowerCase();
-  const source: DataSource = sourceParam === 'ipowatch' ? 'ipowatch' : 'investorgain';
+  const source: DataSource = 'investorgain';
 
   let cached = await getCachedIPOs(source);
   let isLiveSync = cached.isLiveSync;

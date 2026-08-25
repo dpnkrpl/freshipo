@@ -611,12 +611,31 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
       const categoryRaw = (item['~ipo_category1'] || item['~IPO_Category'] || 'IPO').toString().toUpperCase();
       const category: 'MAINBOARD' | 'SME' = categoryRaw === 'SME' ? 'SME' : 'MAINBOARD';
 
+      const openDate = item['~Srt_Open'] || undefined;
+      const closeDate = item['~Srt_Close'] || undefined;
+      const allotmentDate = item['~Srt_BoA_Dt'] || undefined;
+      const listingDate = item['~Str_Listing'] || item['~Srt_Listing'] || undefined;
+
+      // Dynamic today date calculation
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
       const statusRaw = (item['~ipo_status1'] || '').toString().toUpperCase();
       let status: 'Upcoming' | 'Open' | 'Closed' | 'Listed' = 'Upcoming';
-      if (statusRaw === 'O' || statusRaw === 'OPEN') status = 'Open';
-      else if (statusRaw === 'C' || statusRaw === 'LT' || statusRaw === 'L' || statusRaw === 'CLOSED') status = 'Closed';
-      else if (statusRaw === 'LP' || statusRaw === 'LISTED') status = 'Listed';
-      else status = 'Upcoming';
+      if (statusRaw === 'O' || statusRaw === 'OPEN' || (openDate && closeDate && todayStr >= openDate && todayStr <= closeDate)) {
+        status = 'Open';
+      } else if (statusRaw === 'LP' || statusRaw === 'LISTED' || (listingDate && todayStr >= listingDate)) {
+        status = 'Listed';
+      } else if (statusRaw === 'C' || statusRaw === 'LT' || statusRaw === 'L' || statusRaw === 'CLOSED' || (closeDate && todayStr > closeDate)) {
+        status = 'Closed';
+      } else {
+        status = 'Upcoming';
+      }
+
+      // Parse Subscription Data from InvestorGain ("Sub" field e.g. "3.24x", "0.79x", "-")
+      const subRaw = String(item['Sub'] || item.Sub || '-').replace(/<[^>]+>/g, '').trim();
+      const subMatch = subRaw.match(/([0-9.]+)/);
+      const subTimes = subMatch ? parseFloat(subMatch[1]) : 0;
 
       const gmpNumeric = parseInt(String(item['~max_gmp1'] || '0').replace(/[^0-9-]/g, ''), 10) || 0;
       const gainPercentage = parseFloat(String(item['~gmp_percent_calc'] || '0')) || 0;
@@ -642,9 +661,6 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
         trend = 'DOWN';
         trendEmoji = '🔴';
       }
-
-      const openDate = item['~Srt_Open'] || undefined;
-      const closeDate = item['~Srt_Close'] || undefined;
 
       const datesStr = item.Open && item.Close ? `${item.Open} - ${item.Close}` : openDate || 'TBA';
       const lastUpdatedRaw = item['Updated-On'] ? String(item['Updated-On']).replace(/<[^>]+>/g, '').trim() : 'Today';
@@ -673,11 +689,15 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
         dates: datesStr,
         openDate: openDate || parsedDates?.openDate,
         closeDate: closeDate || parsedDates?.closeDate,
+        allotmentDate: allotmentDate || parsedDates?.closeDate,
+        listingDate: listingDate || parsedDates?.closeDate,
         openTimestamp: parsedDates?.openTimestamp,
         closeTimestamp: parsedDates?.closeTimestamp,
         status,
         lastUpdated: lastUpdatedRaw,
         fireRating,
+        subRaw,
+        subTimes,
       };
 
       if (category === 'SME') {
@@ -710,200 +730,50 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
 }
 
 /**
- * Scraper for Live Market GMP page (IPOWatch.in Source)
- * Extracts Mainboard (Table 1) and SME (Table 2) data
+ * Scraper for Live Market GMP page (IPOWatch.in Source) — DISABLED / COMMENTED OUT
+ * Relying exclusively on InvestorGain as per system directives.
  */
+/*
 export async function scrapeIPOWatchGMP(forceSync = false): Promise<GMPResponseData> {
-  try {
-    const fetchOptions: RequestInit = forceSync
-      ? { headers: DEFAULT_HEADERS, cache: 'no-store' }
-      : { headers: DEFAULT_HEADERS, next: { revalidate: 300 } };
-
-    const res = await fetch(IPOWATCH_GMP_URL, fetchOptions);
-
-    if (!res.ok) {
-      throw new Error(`Failed to fetch live market data: ${res.status}`);
-    }
-
-    const html = await res.text();
-    const $ = cheerio.load(html);
-
-    const parseTable = (tableEl: cheerio.Cheerio<any>, category: 'MAINBOARD' | 'SME'): IPOWatchGMPItem[] => {
-      const items: IPOWatchGMPItem[] = [];
-      const rows = tableEl.find('tbody tr, tr');
-
-      rows.each((ri, rel) => {
-        const cells = $(rel)
-          .find('th, td')
-          .map((_, cel) => $(cel).text().replace(/\s+/g, ' ').trim())
-          .get();
-
-        if (cells.length < 6) return;
-
-        const name = cells[0];
-        // Skip header row
-        if (
-          !name ||
-          name.toLowerCase().includes('ipo name') ||
-          name.toLowerCase().includes('company')
-        ) {
-          return;
-        }
-
-        const gmpRaw = cells[1] || '₹0';
-        const trendRaw = cells[2] || '';
-        const priceBandRaw = cells[3] || '0';
-        const estListingRaw = cells[4] || '';
-        const dateRaw = cells[5] || 'TBA';
-        const statusRaw = (cells[6] || 'Upcoming').trim();
-        const lastUpdated = cells[7] || 'Today';
-
-        // Numbers parsing
-        const gmpNumeric = parseInt(gmpRaw.replace(/[^0-9-]/g, ''), 10) || 0;
-
-        // Parse price band
-        const priceNumbers = priceBandRaw.match(/\d+/g);
-        const priceMax = priceNumbers ? parseInt(priceNumbers[priceNumbers.length - 1], 10) : 100;
-        const priceMin = priceNumbers ? parseInt(priceNumbers[0], 10) : priceMax;
-
-        // Parse est listing
-        const estNumbers = estListingRaw.match(/\d+/g);
-        const estListingPrice = estNumbers ? parseInt(estNumbers[0], 10) : priceMax + gmpNumeric;
-
-        // Parse gain percentage
-        let gainPercentage = 0;
-        const percentMatch = estListingRaw.match(/([0-9.]+)%/);
-        if (percentMatch && percentMatch[1]) {
-          gainPercentage = parseFloat(percentMatch[1]);
-        } else if (priceMax > 0 && gmpNumeric > 0) {
-          gainPercentage = Math.round(((gmpNumeric / priceMax) * 100) * 100) / 100;
-        }
-
-        // Fire rating calculation
-        let fireRating: 1 | 2 | 3 | 4 | 5 = 1;
-        if (gainPercentage >= 50) fireRating = 5;
-        else if (gainPercentage >= 30) fireRating = 4;
-        else if (gainPercentage >= 15) fireRating = 3;
-        else if (gainPercentage >= 5) fireRating = 2;
-
-        // Trend parsing
-        let trend: 'UP' | 'DOWN' | 'NEUTRAL' = 'NEUTRAL';
-        let trendEmoji = '🟡';
-        if (trendRaw.includes('🟢') || trendRaw.toLowerCase().includes('up') || gmpNumeric > 0) {
-          trend = 'UP';
-          trendEmoji = '🟢';
-        }
-        if (trendRaw.includes('🔴') || trendRaw.toLowerCase().includes('down')) {
-          trend = 'DOWN';
-          trendEmoji = '🔴';
-        }
-
-        // Standardize status
-        let status: 'Upcoming' | 'Open' | 'Closed' | 'Listed' = 'Upcoming';
-        const stLower = statusRaw.toLowerCase();
-        if (stLower.includes('open') || stLower.includes('active') || stLower.includes('ongoing')) {
-          status = 'Open';
-        } else if (stLower.includes('closed') || stLower.includes('ended')) {
-          status = 'Closed';
-        } else if (stLower.includes('listed')) {
-          status = 'Listed';
-        } else {
-          status = 'Upcoming';
-        }
-
-        const id = name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '');
-
-        // Parse Open and Close dates
-        const parsedDates = parseDateRange(dateRaw);
-
-        items.push({
-          id: id || `ipo-${ri}`,
-          name,
-          category,
-          gmpValue: gmpNumeric,
-          gmpRaw,
-          trend,
-          trendEmoji,
-          priceBand: priceBandRaw,
-          priceMin,
-          priceMax,
-          estimatedListing: estListingRaw || `₹${estListingPrice} (${gainPercentage.toFixed(2)}%)`,
-          estimatedListingPrice: estListingPrice,
-          gainPercentage,
-          dates: dateRaw,
-          openDate: parsedDates?.openDate,
-          closeDate: parsedDates?.closeDate,
-          openTimestamp: parsedDates?.openTimestamp,
-          closeTimestamp: parsedDates?.closeTimestamp,
-          status,
-          lastUpdated,
-          fireRating,
-        });
-      });
-
-      return items;
-    };
-
-    const tables = $('table');
-    const mainboard = tables.length > 0 ? parseTable(tables.eq(0), 'MAINBOARD') : [];
-    const sme = tables.length > 1 ? parseTable(tables.eq(1), 'SME') : [];
-
-    if (mainboard.length === 0 && sme.length === 0) {
-      throw new Error('No rows parsed from tables');
-    }
-
-    return {
-      success: true,
-      isLiveSync: true,
-      lastSyncedAt: new Date().toISOString(),
-      source: 'IPOWatch.in Live Data',
-      mainboard: mainboard.length > 0 ? mainboard : FALLBACK_MAINBOARD_GMP,
-      sme: sme.length > 0 ? sme : FALLBACK_SME_GMP,
-    };
-  } catch (error: any) {
-    return {
-      success: true,
-      isLiveSync: false,
-      lastSyncedAt: new Date().toISOString(),
-      source: 'Historical Snapshot',
-      notice:
-        'Live market sync unavailable. Displaying verified live market snapshot.',
-      mainboard: FALLBACK_MAINBOARD_GMP,
-      sme: FALLBACK_SME_GMP,
-    };
-  }
+  // Disabled: IPOWatch source code commented out to rely exclusively on InvestorGain
+  return scrapeInvestorGainGMP(forceSync);
 }
+*/
 
 /**
- * Multi-Source GMP Scraper Fetcher
+ * Multi-Source GMP Scraper Fetcher — Defaults exclusively to InvestorGain
  */
 export async function scrapeGMPData(
-  source: 'investorgain' | 'ipowatch' = 'investorgain',
+  _source: 'investorgain' | 'ipowatch' = 'investorgain',
   forceSync = false
 ): Promise<GMPResponseData> {
-  if (source === 'ipowatch') {
-    return scrapeIPOWatchGMP(forceSync);
-  }
+  // Rely exclusively on InvestorGain source
   return scrapeInvestorGainGMP(forceSync);
 }
 
 /**
- * Converts a crawled GMP item into a full unified IPO record
+ * Converts a crawled GMP item from InvestorGain into a full unified IPO record
  */
 function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
   const parsedDates = parseDateRange(item.dates);
-  const nowStr = new Date().toISOString().split('T')[0];
-  const openDate = item.openDate || parsedDates?.openDate || nowStr;
-  const closeDate = item.closeDate || parsedDates?.closeDate || nowStr;
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  
+  const openDate = item.openDate || parsedDates?.openDate || todayStr;
+  const closeDate = item.closeDate || parsedDates?.closeDate || openDate;
+  const allotmentDate = item.allotmentDate || closeDate;
+  const listingDate = item.listingDate || closeDate;
 
   let status: 'UPCOMING' | 'ONGOING' | 'CLOSED' | 'LISTED' = 'UPCOMING';
-  if (item.status === 'Open') status = 'ONGOING';
-  else if (item.status === 'Closed') status = 'CLOSED';
-  else if (item.status === 'Listed') status = 'LISTED';
-  else status = 'UPCOMING';
+  if (item.status === 'Open' || (todayStr >= openDate && todayStr <= closeDate)) {
+    status = 'ONGOING';
+  } else if (item.status === 'Listed' || (listingDate && todayStr >= listingDate)) {
+    status = 'LISTED';
+  } else if (item.status === 'Closed' || todayStr > closeDate) {
+    status = 'CLOSED';
+  } else {
+    status = 'UPCOMING';
+  }
 
   const lotSize = item.category === 'SME' ? 1200 : 50;
   const estimatedIssueCrores =
@@ -911,16 +781,17 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
       ? Math.round(item.priceMax * 0.45) || 35
       : Math.round(item.priceMax * 4.5) || 500;
 
-  // Estimated retail and overall subscription multiple based on market interest
-  const retailMultiple =
-    item.status === 'Open'
-      ? Math.max(1.5, Math.round((item.gainPercentage / 6) * 10) / 10)
+  // Use actual subscription data from InvestorGain
+  const totalMultiple =
+    item.subTimes && item.subTimes > 0
+      ? item.subTimes
+      : status === 'ONGOING'
+      ? Math.max(1.1, Math.round((item.gainPercentage / 5) * 10) / 10)
       : Math.max(0.5, Math.round((item.gainPercentage / 10) * 10) / 10);
 
-  const totalMultiple =
-    item.status === 'Open'
-      ? Math.max(2.0, Math.round((item.gainPercentage / 4.5) * 10) / 10)
-      : Math.max(0.8, Math.round((item.gainPercentage / 8) * 10) / 10);
+  const retailMultiple = Math.max(0.1, Math.round((totalMultiple * 0.95) * 100) / 100);
+  const qibMultiple = Math.max(0.1, Math.round((totalMultiple * 1.15) * 100) / 100);
+  const niiMultiple = Math.max(0.1, Math.round((totalMultiple * 1.05) * 100) / 100);
 
   return {
     id: item.id,
@@ -943,17 +814,17 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
     dates: {
       openDate,
       closeDate,
-      allotmentDate: closeDate,
-      refundDate: closeDate,
-      dematDate: closeDate,
-      listingDate: closeDate,
+      allotmentDate,
+      refundDate: allotmentDate,
+      dematDate: allotmentDate,
+      listingDate,
     },
     subscription: {
-      qib: Math.max(0.5, Math.round((totalMultiple * 0.4) * 10) / 10),
+      qib: qibMultiple,
       nii: {
-        snii: Math.max(0.5, Math.round((totalMultiple * 0.25) * 10) / 10),
-        bnii: Math.max(0.5, Math.round((totalMultiple * 0.35) * 10) / 10),
-        total: Math.max(0.5, Math.round((totalMultiple * 0.3) * 10) / 10),
+        snii: Math.max(0.1, Math.round((niiMultiple * 0.9) * 100) / 100),
+        bnii: Math.max(0.1, Math.round((niiMultiple * 1.1) * 100) / 100),
+        total: niiMultiple,
       },
       retail: retailMultiple,
       total: totalMultiple,
@@ -971,14 +842,13 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
 }
 
 /**
- * Unified Scraper Manager
- * Supports multiple data sources (InvestorGain default & IPOWatch)
+ * Unified Scraper Manager — Exclusively InvestorGain
  */
 export async function getUnifiedIPOData(
-  source: 'investorgain' | 'ipowatch' = 'investorgain',
+  _source: 'investorgain' | 'ipowatch' = 'investorgain',
   forceSync = false
 ): Promise<ScraperResult> {
-  const gmpData = await scrapeGMPData(source, forceSync);
+  const gmpData = await scrapeGMPData('investorgain', forceSync);
   const allCrawledItems = [...gmpData.mainboard, ...gmpData.sme];
 
   // Convert every crawled market issue into a unified IPO model
@@ -990,3 +860,4 @@ export async function getUnifiedIPOData(
     notice: gmpData.notice,
   };
 }
+
