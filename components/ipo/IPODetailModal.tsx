@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IPO } from '@/types/ipo';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
 import { GanttTimeline } from '@/components/timeline/GanttTimeline';
@@ -24,12 +25,41 @@ interface IPODetailModalProps {
 
 export const IPODetailModal: React.FC<IPODetailModalProps> = ({ ipo, onClose }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'financials' | 'subscription' | 'calculator'>('overview');
+  const [mounted, setMounted] = useState(false);
 
-  if (!ipo) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col my-auto">
+  useEffect(() => {
+    setActiveTab('overview');
+  }, [ipo?.id]);
+
+  useEffect(() => {
+    if (!ipo) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [ipo, onClose]);
+
+  if (!ipo || !mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+      <button
+        type="button"
+        aria-label="Close IPO details"
+        className="absolute inset-0 cursor-default"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
         {/* Modal Top Header */}
         <div className="p-5 md:p-6 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
@@ -265,6 +295,7 @@ export const IPODetailModal: React.FC<IPODetailModalProps> = ({ ipo, onClose }) 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

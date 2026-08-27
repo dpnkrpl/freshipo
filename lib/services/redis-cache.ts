@@ -26,7 +26,7 @@ const memoryCacheStore: Record<DataSource, LocalCacheStore> = {
 
 function getCacheKeys(_source: DataSource = 'investorgain') {
   return {
-    dataKey: `freshipo:all_ipos_v1:investorgain`,
+    dataKey: `freshipo:all_ipos_v2:investorgain`,
     metaKey: `freshipo:sync_metadata:investorgain`,
   };
 }

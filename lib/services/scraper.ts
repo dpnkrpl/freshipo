@@ -93,6 +93,63 @@ export function parseDateRange(dateStr?: string, defaultYear = 2026): {
   return null;
 }
 
+/**
+ * Parses InvestorGain "IPO Size" strings into crores.
+ * Examples: "₹125.00 Cr", "&#8377;1,234.5 Cr.", "₹50 Lakh"
+ */
+export function parseIssueSizeInCrores(raw?: string): number | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/&#8377;/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/₹/g, '')
+    .replace(/,/g, '')
+    .trim();
+  if (!cleaned || cleaned === '-' || /^n\/?a$/i.test(cleaned)) return null;
+
+  const match = cleaned.match(/([0-9]+(?:\.[0-9]+)?)/);
+  if (!match) return null;
+  const value = parseFloat(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+
+  const lower = cleaned.toLowerCase();
+  if (/\blac[s]?\b|\blakh[s]?\b/.test(lower)) {
+    return Math.round((value / 100) * 100) / 100;
+  }
+
+  // InvestorGain reports IPO Size in crores
+  return Math.round(value * 100) / 100;
+}
+
+function stripHtmlText(raw: string): string {
+  return String(raw)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#8377;/g, '₹')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** InvestorGain Open/Close cells mix the date with nested "GMP: 270" HTML. */
+export function extractIssueDateLabel(raw?: string, isoDate?: string): string {
+  if (isoDate && /^\d{4}-\d{2}-\d{2}/.test(isoDate)) {
+    const [, month, day] = isoDate.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthIdx = parseInt(month, 10) - 1;
+    if (monthIdx >= 0 && monthIdx < 12) {
+      return `${parseInt(day, 10)}-${months[monthIdx]}`;
+    }
+  }
+  if (!raw) return '';
+  const withoutGmp = stripHtmlText(raw)
+    .replace(/GMP\s*:?\s*-?\d+(?:\.\d+)?/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match = withoutGmp.match(/(\d{1,2}[-/\s][A-Za-z]{3,9}(?:\s+\d{4})?)/);
+  return match ? match[1].replace(/\s+/g, '-') : withoutGmp;
+}
+
 // Fallback verified snapshot data when crawler network is temporarily unavailable
 const FALLBACK_MAINBOARD_GMP: IPOWatchGMPItem[] = [
   {
@@ -117,6 +174,7 @@ const FALLBACK_MAINBOARD_GMP: IPOWatchGMPItem[] = [
     status: 'Open',
     lastUpdated: 'Live Snapshot',
     fireRating: 4,
+    issueSize: '₹1200 Cr',
   },
   {
     id: 'tempsens-instruments',
@@ -140,6 +198,7 @@ const FALLBACK_MAINBOARD_GMP: IPOWatchGMPItem[] = [
     status: 'Open',
     lastUpdated: 'Live Snapshot',
     fireRating: 5,
+    issueSize: '₹450 Cr',
   },
   {
     id: 'augmont-enterprises',
@@ -209,6 +268,7 @@ const FALLBACK_MAINBOARD_GMP: IPOWatchGMPItem[] = [
     status: 'Upcoming',
     lastUpdated: 'Live Snapshot',
     fireRating: 5,
+    issueSize: '₹320 Cr',
   },
   {
     id: 'priority-jewels',
@@ -350,6 +410,7 @@ const FALLBACK_SME_GMP: IPOWatchGMPItem[] = [
     status: 'Upcoming',
     lastUpdated: 'Live Snapshot',
     fireRating: 5,
+    issueSize: '₹45 Cr',
   },
   {
     id: 'sumax-engineering',
@@ -662,10 +723,11 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
         trendEmoji = '🔴';
       }
 
-      const openFieldClean = item.Open ? String(item.Open).replace(/<[^>]+>/g, '').trim() : '';
-      const closeFieldClean = item.Close ? String(item.Close).replace(/<[^>]+>/g, '').trim() : '';
-      const datesStr = openFieldClean && closeFieldClean ? `${openFieldClean} - ${closeFieldClean}` : openDate || 'TBA';
-      const lastUpdatedRaw = item['Updated-On'] ? String(item['Updated-On']).replace(/<[^>]+>/g, '').trim() : 'Today';
+      const openLabel = extractIssueDateLabel(item.Open ? String(item.Open) : '', openDate);
+      const closeLabel = extractIssueDateLabel(item.Close ? String(item.Close) : '', closeDate);
+      const datesStr =
+        openLabel && closeLabel ? `${openLabel} - ${closeLabel}` : openLabel || closeLabel || openDate || 'TBA';
+      const lastUpdatedRaw = item['Updated-On'] ? stripHtmlText(String(item['Updated-On'])) || 'Today' : 'Today';
 
       // Parse Issue Size (e.g. "&#8377;125.00 Cr")
       const issueSizeRaw = String(item['IPO Size'] || '').replace(/&#8377;/g, '₹').replace(/<[^>]+>/g, '').trim();
@@ -786,10 +848,12 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
   }
 
   const lotSize = item.category === 'SME' ? 1200 : 50;
+  const parsedIssueCrores = parseIssueSizeInCrores(item.issueSize);
   const estimatedIssueCrores =
     item.category === 'SME'
       ? Math.round(item.priceMax * 0.45) || 35
       : Math.round(item.priceMax * 4.5) || 500;
+  const issueSizeInCrores = parsedIssueCrores ?? estimatedIssueCrores;
 
   // Use actual subscription data from InvestorGain
   const totalMultiple =
@@ -813,7 +877,7 @@ function convertGMPItemToIPO(item: IPOWatchGMPItem): IPO {
       max: item.priceMax,
     },
     lotSize,
-    issueSizeInCrores: estimatedIssueCrores,
+    issueSizeInCrores,
     sector: item.category === 'SME' ? 'SME Industry & Manufacturing' : 'Mainboard Services & Tech',
     leadManagers: ['Kotak Mahindra Capital', 'ICICI Securities', 'Axis Capital'],
     registrar: {
