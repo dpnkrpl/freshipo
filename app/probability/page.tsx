@@ -19,6 +19,8 @@ import {
   ChevronDown,
   ArrowRight,
   Building,
+  Briefcase,
+  Layers,
   Info,
   Percent,
   Flame,
@@ -46,14 +48,17 @@ interface RankedIPO {
   verdictBg: string;
 }
 
-function computeRankings(ipos: IPO[]): RankedIPO[] {
-  const mainboard = ipos.filter(
-    (i) => i.category === 'MAINBOARD' && (i.status === 'ONGOING' || i.status === 'UPCOMING')
-  );
-  if (mainboard.length === 0) return [];
+function computeRankings(ipos: IPO[], category: 'ALL' | 'MAINBOARD' | 'SME' = 'ALL'): RankedIPO[] {
+  const pool = ipos.filter((i) => {
+    const active = i.status === 'ONGOING' || i.status === 'UPCOMING';
+    if (!active) return false;
+    if (category === 'ALL') return true;
+    return i.category === category;
+  });
+  if (pool.length === 0) return [];
 
   // Compute raw factors per IPO
-  const rows = mainboard.map((ipo) => {
+  const rows = pool.map((ipo) => {
     const retail = Math.max(0.5, ipo.subscription?.retail ?? 1);
     const p1 = Math.min(100, (1 / retail) * 100);
 
@@ -168,11 +173,21 @@ function ScoreBar({ score }: { score: number }) {
 }
 
 type SortKey = 'rank' | 'p1' | 'gmp' | 'retail' | 'total' | 'issueSize';
+type BoardFilter = 'ALL' | 'MAINBOARD' | 'SME';
 
-function IPORankTable({ ranked }: { ranked: RankedIPO[] }) {
+function IPORankTable({ ranked, board }: { ranked: RankedIPO[]; board: BoardFilter }) {
   const [sortKey, setSortKey] = useState<SortKey>('rank');
   const [sortAsc, setSortAsc] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  const boardTitle =
+    board === 'MAINBOARD'
+      ? 'Mainboard IPO Allotment Probability Ranking'
+      : board === 'SME'
+      ? 'SME IPO Allotment Probability Ranking'
+      : 'All IPO Allotment Probability Ranking';
+  const boardCountLabel =
+    board === 'MAINBOARD' ? 'Mainboard IPOs' : board === 'SME' ? 'SME IPOs' : 'Open / Upcoming IPOs';
 
   const sorted = useMemo(() => {
     const arr = [...ranked];
@@ -220,7 +235,7 @@ function IPORankTable({ ranked }: { ranked: RankedIPO[] }) {
         <div>
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Trophy className="w-4.5 h-4.5 text-amber-500" />
-            Mainboard IPO Allotment Probability Ranking
+            {boardTitle}
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
             Ranked by composite score: probability (40%) · GMP upside (30%) · subscription intensity (20%) · base (10%)
@@ -228,8 +243,16 @@ function IPORankTable({ ranked }: { ranked: RankedIPO[] }) {
         </div>
         <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
           <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl">
-            <Building className="w-3 h-3 text-cyan-600" />
-            <span className="font-bold">{ranked.length} Mainboard IPOs</span>
+            {board === 'SME' ? (
+              <Briefcase className="w-3 h-3 text-orange-600" />
+            ) : board === 'MAINBOARD' ? (
+              <Building className="w-3 h-3 text-cyan-600" />
+            ) : (
+              <Layers className="w-3 h-3 text-slate-600" />
+            )}
+            <span className="font-bold">
+              {ranked.length} {boardCountLabel}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700">
             <TrendingUp className="w-3 h-3" />
@@ -283,7 +306,12 @@ function IPORankTable({ ranked }: { ranked: RankedIPO[] }) {
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-slate-900 text-[12px] truncate max-w-[150px]">{row.ipo.name}</p>
-                          <p className="text-[10px] text-slate-400">{row.ipo.dates?.openDate} → {row.ipo.dates?.closeDate}</p>
+                          <p className="text-[10px] text-slate-400">
+                            {board === 'ALL' && (
+                              <span className="mr-1 font-bold text-slate-500">{row.ipo.category}</span>
+                            )}
+                            {row.ipo.dates?.openDate} → {row.ipo.dates?.closeDate}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -426,6 +454,8 @@ function ProbabilityContent() {
   const [ipos, setIpos] = useState<IPO[]>(HISTORICAL_IPOS);
   const [loading, setLoading] = useState<boolean>(true);
 
+  const [boardFilter, setBoardFilter] = useState<BoardFilter>('ALL');
+
   useEffect(() => {
     const loadIpos = async () => {
       setLoading(true);
@@ -445,26 +475,65 @@ function ProbabilityContent() {
     loadIpos();
   }, []);
 
-  const ranked = useMemo(() => computeRankings(ipos), [ipos]);
+  const rankedAll = useMemo(() => computeRankings(ipos, 'ALL'), [ipos]);
+  const rankedMainboard = useMemo(() => computeRankings(ipos, 'MAINBOARD'), [ipos]);
+  const rankedSme = useMemo(() => computeRankings(ipos, 'SME'), [ipos]);
+  const ranked =
+    boardFilter === 'MAINBOARD' ? rankedMainboard : boardFilter === 'SME' ? rankedSme : rankedAll;
 
   return (
     <div className="space-y-8 animate-fade-in">
 
       {/* IPO Probability Ranking Table — above the calculator */}
-      {loading ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
-          <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin mx-auto mb-3" />
-          <p className="text-sm font-mono font-bold text-slate-700">Loading Mainboard IPO rankings...</p>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-mono">
+            {(
+              [
+                { id: 'ALL' as const, label: 'All', count: rankedAll.length, icon: Layers },
+                { id: 'MAINBOARD' as const, label: 'Mainboard', count: rankedMainboard.length, icon: Building },
+                { id: 'SME' as const, label: 'SME', count: rankedSme.length, icon: Briefcase },
+              ]
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setBoardFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    boardFilter === tab.id
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {tab.label}
+                  <span className="text-[10px] text-slate-500 font-semibold">{tab.count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      ) : ranked.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
-          <Trophy className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-base font-bold text-slate-700">No open or upcoming Mainboard IPOs available right now</p>
-          <p className="text-xs text-slate-500 mt-1 font-mono">Rankings will populate once InvestorGain data is synced</p>
-        </div>
-      ) : (
-        <IPORankTable ranked={ranked} />
-      )}
+
+        {loading ? (
+          <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
+            <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin mx-auto mb-3" />
+            <p className="text-sm font-mono font-bold text-slate-700">Loading IPO rankings...</p>
+          </div>
+        ) : ranked.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
+            <Trophy className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <p className="text-base font-bold text-slate-700">
+              No open or upcoming {boardFilter === 'ALL' ? '' : boardFilter === 'SME' ? 'SME ' : 'Mainboard '}
+              IPOs available right now
+            </p>
+            <p className="text-xs text-slate-500 mt-1 font-mono">Rankings will populate once InvestorGain data is synced</p>
+          </div>
+        ) : (
+          <IPORankTable key={boardFilter} ranked={ranked} board={boardFilter} />
+        )}
+      </div>
 
       {/* Main Interactive Calculator */}
       <AllotmentCalculator
