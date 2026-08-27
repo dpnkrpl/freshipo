@@ -94,13 +94,9 @@ export const FlameBadge: React.FC<FlameBadgeProps> = ({
         ))}
       </div>
 
-      <span className={style.text}>
-        {gmpValue >= 0 ? `+₹${gmpValue}` : `-₹${Math.abs(gmpValue)}`}
-      </span>
-
       <span className={`font-semibold ${gmpPercentage >= 0 ? style.text : 'text-rose-600'}`}>
-        ({gmpPercentage >= 0 ? '+' : ''}
-        {gmpPercentage.toFixed(1)}%)
+        {gmpPercentage >= 0 ? '+' : ''}
+        {gmpPercentage.toFixed(1)}%
       </span>
 
       {showDetails && size !== 'sm' && (

@@ -134,6 +134,8 @@ export interface IPOWatchGMPItem {
   fireRating: 1 | 2 | 3 | 4 | 5;
   subRaw?: string;
   subTimes?: number;
+  issueSize?: string;
+  detailUrl?: string;
 }
 
 export interface GMPResponseData {

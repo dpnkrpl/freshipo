@@ -662,8 +662,16 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
         trendEmoji = '🔴';
       }
 
-      const datesStr = item.Open && item.Close ? `${item.Open} - ${item.Close}` : openDate || 'TBA';
+      const openFieldClean = item.Open ? String(item.Open).replace(/<[^>]+>/g, '').trim() : '';
+      const closeFieldClean = item.Close ? String(item.Close).replace(/<[^>]+>/g, '').trim() : '';
+      const datesStr = openFieldClean && closeFieldClean ? `${openFieldClean} - ${closeFieldClean}` : openDate || 'TBA';
       const lastUpdatedRaw = item['Updated-On'] ? String(item['Updated-On']).replace(/<[^>]+>/g, '').trim() : 'Today';
+
+      // Parse Issue Size (e.g. "&#8377;125.00 Cr")
+      const issueSizeRaw = String(item['IPO Size'] || '').replace(/&#8377;/g, '₹').replace(/<[^>]+>/g, '').trim();
+
+      // Parse Detail URL from API
+      const detailPath = item['~urlrewrite_folder_name'] || '';
 
       const id = name
         .toLowerCase()
@@ -698,6 +706,8 @@ export async function scrapeInvestorGainGMP(forceSync = false): Promise<GMPRespo
         fireRating,
         subRaw,
         subTimes,
+        issueSize: issueSizeRaw || undefined,
+        detailUrl: detailPath ? `https://www.investorgain.com${detailPath}` : undefined,
       };
 
       if (category === 'SME') {

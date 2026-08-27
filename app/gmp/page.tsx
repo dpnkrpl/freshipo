@@ -526,21 +526,33 @@ export default function GMPPage() {
                   </div>
 
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                    <span className="text-[10px] text-slate-500 block mb-0.5">Last Updated</span>
-                    <span className="text-slate-600 font-medium">{item.lastUpdated}</span>
+                    <span className="text-[10px] text-slate-500 block mb-0.5">Issue Size</span>
+                    <span className="text-slate-600 font-medium">{item.issueSize || '-'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Action button */}
               <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
-                <Link
-                  href="/"
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
-                >
-                  <span>View Gantt Calendar</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-                </Link>
+                {item.detailUrl ? (
+                  <a
+                    href={item.detailUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
+                  >
+                    <span>View IPO Details</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                  </a>
+                ) : (
+                  <Link
+                    href="/"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
+                  >
+                    <span>View IPO Details</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                  </Link>
+                )}
               </div>
             </div>
           ))}
@@ -556,6 +568,7 @@ export default function GMPPage() {
                   <th className="py-4 px-4 font-bold">Live IPO GMP*</th>
                   <th className="py-4 px-4 font-bold">Trend</th>
                   <th className="py-4 px-4 font-bold">Price Band</th>
+                  <th className="py-4 px-4 font-bold">Issue Size</th>
                   <th className="py-4 px-4 font-bold">Est. Listing Price</th>
                   <th className="py-4 px-4 font-bold">Issue Dates</th>
                   <th className="py-4 px-4 font-bold">Status</th>
@@ -615,6 +628,9 @@ export default function GMPPage() {
                     {/* Price Band */}
                     <td className="py-4 px-4 font-bold text-slate-900">{item.priceBand}</td>
 
+                    {/* Issue Size */}
+                    <td className="py-4 px-4 font-medium text-slate-700">{item.issueSize || '-'}</td>
+
                     {/* Estimated Listing */}
                     <td className="py-4 px-4">
                       <span className="font-bold text-emerald-700 text-sm">
@@ -648,12 +664,24 @@ export default function GMPPage() {
 
                     {/* Action */}
                     <td className="py-4 px-4 text-right">
-                      <Link
-                        href="/"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition shadow-xs"
-                      >
-                        <span>Calendar</span>
-                      </Link>
+                      {item.detailUrl ? (
+                        <a
+                          href={item.detailUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition shadow-xs"
+                        >
+                          <span>Details</span>
+                          <ExternalLink className="w-3 h-3 text-slate-500" />
+                        </a>
+                      ) : (
+                        <Link
+                          href="/"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition shadow-xs"
+                        >
+                          <span>Details</span>
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
