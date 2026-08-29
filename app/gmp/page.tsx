@@ -322,8 +322,8 @@ export default function GMPPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Building className="w-4 h-4 text-cyan-600" />
-              <span>Mainboard IPOs</span>
+              <Building className="w-2 h-4 text-cyan-600" />
+              <span>Main</span>
               <span
                 className={`px-2 py-0.5 text-[10px] rounded-full font-mono font-bold ${
                   activeTab === 'MAINBOARD' ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-200 text-slate-700'
@@ -341,8 +341,8 @@ export default function GMPPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Briefcase className="w-4 h-4 text-orange-600" />
-              <span>SME IPOs</span>
+              <Briefcase className="w-2 h-4 text-orange-600" />
+              <span>SME</span>
               <span
                 className={`px-2 py-0.5 text-[10px] rounded-full font-mono font-bold ${
                   activeTab === 'SME' ? 'bg-orange-100 text-orange-800' : 'bg-slate-200 text-slate-700'
@@ -360,8 +360,8 @@ export default function GMPPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Layers className="w-4 h-4 text-emerald-600" />
-              <span>All IPOs</span>
+              <Layers className="w-2 h-4 text-emerald-600" />
+              <span>All</span>
               <span
                 className={`px-2 py-0.5 text-[10px] rounded-full font-mono font-bold ${
                   activeTab === 'ALL' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
@@ -375,7 +375,7 @@ export default function GMPPage() {
           {/* Search and Filter Row */}
           <div className="flex flex-wrap items-center gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 sm:w-72">
+            {/* <div className="relative flex-1 sm:w-72">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="text"
@@ -384,7 +384,7 @@ export default function GMPPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition"
               />
-            </div>
+            </div> */}
 
             {/* Sort Dropdown */}
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono">

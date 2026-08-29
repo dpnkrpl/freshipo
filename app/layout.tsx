@@ -43,16 +43,16 @@ export default function RootLayout({
         </div> */}
 
         {/* Global Navigation Header (Fresh Light Mode) */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-sm group-hover:scale-105 transition transform">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 py-3 flex items-center justify-between shadow-xs">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group">
+            <div className="p-1.5 sm:p-2 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-sm group-hover:scale-105 transition transform">
               <Flame className="w-5 h-5" />
             </div>
             <div>
               <h1 className="text-lg font-black tracking-tight text-slate-900 flex items-center gap-1">
                 Fresh<span className="text-cyan-600">IPO</span>
               </h1>
-              <p className="text-[10px] font-mono text-slate-500 font-medium">
+              <p className="hidden sm:block text-[10px] font-mono text-slate-500 font-medium">
                 Live GMP & Allotment Simulator
               </p>
             </div>
@@ -95,31 +95,31 @@ export default function RootLayout({
             </nav>
 
             {/* Quick Mobile Navigation */}
-            <div className="flex md:hidden items-center gap-2 text-xs font-mono">
+            <div className="flex md:hidden items-center gap-1 text-xs font-mono">
               <Link
                 href="/"
-                className="p-2 rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-200"
+                className="p-1.5 sm:p-2 rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-200"
                 title="Calendar"
               >
                 <Calendar className="w-4 h-4" />
               </Link>
               <Link
                 href="/gmp"
-                className="p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200"
+                className="p-1.5 sm:p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200"
                 title="GMP"
               >
                 <Flame className="w-4 h-4" />
               </Link>
               <Link
                 href="/analytics"
-                className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200"
+                className="p-1.5 sm:p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200"
                 title="Stats"
               >
                 <BarChart3 className="w-4 h-4" />
               </Link>
               <Link
                 href="/probability"
-                className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
+                className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
                 title="Probability"
               >
                 <TrendingUp className="w-4 h-4" />
