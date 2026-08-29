@@ -6,6 +6,8 @@ import { IPOCalendarGantt } from '@/components/timeline/IPOCalendarGantt';
 import { IPOCard } from '@/components/ipo/IPOCard';
 import { IPODetailModal } from '@/components/ipo/IPODetailModal';
 import { FlameBadge } from '@/components/gmp/FlameBadge';
+import { UpcomingIPOsTable } from '@/components/ipo/UpcomingIPOsTable';
+import { ZerodhaUpcomingIPO, ZerodhaUpcomingIPOResponse } from '@/types/zerodha-ipo';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -31,6 +33,9 @@ export default function Dashboard() {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
   const [dataSource, setDataSource] = useState<DataSource>('investorgain');
+  const [upcomingIpos, setUpcomingIpos] = useState<ZerodhaUpcomingIPO[]>([]);
+  const [upcomingLoading, setUpcomingLoading] = useState(true);
+  const [upcomingError, setUpcomingError] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | 'MAINBOARD' | 'SME'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'ACTIVE_UPCOMING' | 'ONGOING' | 'UPCOMING' | 'CLOSED' | 'LISTED'>('ACTIVE_UPCOMING');
@@ -67,8 +72,24 @@ export default function Dashboard() {
     fetchIpoData(false, newSource);
   };
 
+  const fetchUpcomingIpos = async () => {
+    setUpcomingLoading(true);
+    setUpcomingError(null);
+    try {
+      const res = await fetch('/api/upcoming-ipos');
+      const json: ZerodhaUpcomingIPOResponse = await res.json();
+      if (!json.success) throw new Error(json.error || 'Unable to load upcoming IPOs');
+      setUpcomingIpos(json.data);
+    } catch (error) {
+      setUpcomingError(error instanceof Error ? error.message : 'Unable to load upcoming IPOs');
+    } finally {
+      setUpcomingLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchIpoData();
+    fetchUpcomingIpos();
   }, []);
 
   // Filtered and searched IPO list
@@ -146,6 +167,13 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+
+      <UpcomingIPOsTable
+        ipos={upcomingIpos}
+        loading={upcomingLoading}
+        error={upcomingError}
+        onRefresh={fetchUpcomingIpos}
+      />
 
       {/* Live Market Notice Banner (if fallback active) */}
       {!isLiveSync && syncNotice && (
